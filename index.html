@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 Hour Rule (Hog) Calculator</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1d2329; --muted:#5d6670; --line:#dedbd2;
+    --accent:#1f4e79; --ot:#d9822b; --drive:#8a5cc2; --rest:#7a8b99; --shift:#2f6f4f;
+    --win:#fbecd9; --good:#1f7a4a; --bad:#b0362a; --warn:#9a6a00; --mark:#1d2329;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#15181b; --card:#1e2227; --ink:#e8e6e1; --muted:#a2a9b1; --line:#353b42;
+      --accent:#7fb2e5; --win:#3a2c1c; --good:#5fc28c; --bad:#ef7f6c; --warn:#e2b54a; --mark:#e8e6e1; --drive:#b48ae6; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:1.5rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:1.05rem;margin:0 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px}
+  label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;color:var(--ink);margin:6px 0}
+  .chk input{width:auto;margin-top:4px}
+  .block{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:10px;position:relative}
+  .block .grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .block h3{margin:0 0 8px;font-size:.95rem}
+  .drivebox{margin-top:10px;padding:10px;border-radius:8px;background:var(--bg)}
+  .drivebox .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+  .drivebox .chk{margin:2px 0}
+  .drivebox .hrs{max-width:260px;margin-top:6px}
+  .rm{position:absolute;top:8px;right:8px;border:none;background:none;color:var(--bad);cursor:pointer;font-size:.85rem}
+  button.add{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+
+  .banner{border-radius:14px;padding:18px 20px;margin-bottom:14px;color:#fff}
+  .banner.yes{background:#39ff14;color:#062b00;box-shadow:0 0 18px rgba(57,255,20,.65);animation:neon .55s ease-in-out 3}
+  @keyframes neon{0%,100%{opacity:1;box-shadow:0 0 22px rgba(57,255,20,.8)}50%{opacity:.25;box-shadow:none}}
+  .tw{overflow-x:auto} .banner.no{background:var(--bad)} .banner.na{background:var(--warn)}
+  .banner .big{font-size:1.9rem;font-weight:800;letter-spacing:.3px;line-height:1.15}
+  .banner .why{font-size:1rem;margin-top:6px;opacity:.95}
+
+  .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .meter .lbl{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}
+  .meter .lbl b{font-variant-numeric:tabular-nums}
+  .meter .track{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:visible}
+  .meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .meter .cut{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--mark)}
+  .meter .cutlbl{position:absolute;top:26px;transform:translateX(-50%);font-size:.75rem;font-weight:700;white-space:nowrap}
+  .meter .sub2{font-size:.82rem;color:var(--muted);margin-top:22px}
+
+  .opt{border-left:4px solid var(--accent);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:0 8px 8px 0}
+  .opt.off{opacity:.55;border-left-color:var(--line)}
+  .opt b{display:block}
+  .note{font-size:.88rem;color:var(--muted)}
+  .alert{color:var(--warn);font-size:.92rem;margin:6px 0;font-weight:600}
+  .err{color:var(--bad);font-size:.92rem;margin:6px 0}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+  .chart{position:relative;height:150px;margin:38px 0 4px}
+  .chart .vline.ot{background:var(--ot);width:2px} .chart .vline.meal{background:var(--good);width:2px} .chart .pin.meal{background:var(--good);color:#fff} .keys .dot.meal{background:var(--good);color:#fff} .chart .pin.ot{background:var(--ot);color:#fff} .keys .dot.ot{background:var(--ot);color:#fff}
+  .chart .lane{position:absolute;left:0;right:0}
+  .chart .win{position:absolute;top:30px;height:70px;background:var(--win);border-radius:4px}
+  .chart .bar{position:absolute;top:46px;height:38px;border-radius:5px;color:#fff;font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+  .chart .ot{background:var(--ot)}
+  .chart .otmin{background:repeating-linear-gradient(45deg,var(--ot) 0 5px,transparent 5px 10px);top:46px;height:38px;position:absolute;border-radius:5px}
+  .chart .shift{background:var(--shift)}
+  .chart .rest{position:absolute;top:60px;height:10px;background:var(--rest);opacity:.75}
+  .chart .vline{position:absolute;top:18px;height:90px;width:2px;background:var(--mark)}
+  .chart .vline.dash{background:repeating-linear-gradient(to bottom,var(--mark) 0 5px,transparent 5px 9px)}
+  .chart .vline.hog{background:var(--bad);width:3px}
+  .chart .vline.hit{background:var(--good);width:3px}
+  .chart .pin{position:absolute;top:0;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--mark);color:var(--card);font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .chart .pin.hog{background:var(--bad);color:#fff} .chart .pin.hit{background:var(--good);color:#fff}
+  .chart .tick{position:absolute;top:112px;transform:translateX(-50%);font-size:.7rem;color:var(--muted);white-space:nowrap}
+  .chart .tickline{position:absolute;top:104px;height:6px;width:1px;background:var(--muted)}
+  .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 16px;font-size:.86rem;margin-top:8px}
+  .keys .k{display:flex;gap:8px;align-items:flex-start}
+  .keys .dot{flex:0 0 20px;height:20px;border-radius:50%;background:var(--mark);color:var(--card);font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .keys .dot.hog{background:var(--bad);color:#fff} .keys .dot.hit{background:var(--good);color:#fff}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--muted);margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px;background:var(--c)}
+  .nextshow{font-size:1.05rem;margin:0 0 10px;padding:10px 12px;border-radius:8px;background:var(--bg);border-left:4px solid var(--shift)}
+  .chart .prev{background:var(--shift);opacity:.55}
+  .dtw{display:flex;gap:6px;align-items:stretch}
+  .dtw .d{flex:1 1 150px;min-width:0}
+  .dtw .tm{flex:0 0 90px;width:90px;text-align:center;font-variant-numeric:tabular-nums}
+  .dtw .d.bad{border-color:var(--bad);outline:1px solid var(--bad)}
+  .dtw .tm.bad{border-color:var(--bad);outline:1px solid var(--bad)}
+  .dtw .ap{flex:0 0 58px;border:1px solid var(--accent);background:var(--accent);color:var(--card);border-radius:8px;font:inherit;font-weight:800;cursor:pointer}
+  .hidden{display:none}
+  .calcwrap{text-align:center}
+  .go{display:block;width:100%;max-width:420px;margin:0 auto;padding:14px 18px;border:none;border-radius:10px;background:var(--accent);color:var(--card);font:inherit;font-size:1.15rem;font-weight:800;cursor:pointer}
+  .go:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+  #missing{margin-top:8px;text-align:left}
+  #missing ul{margin:4px 0 0;padding-left:20px}
+  @keyframes remind{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid var(--ot);outline-offset:2px;background-color:var(--win)}}
+  .blink{animation:remind .7s ease-in-out 3}
+  .needfix{animation:remind 1.1s ease-in-out infinite;border-radius:8px}
+  .dtw .ap.apwait{animation:remind 1.2s ease-in-out infinite}
+  @media (prefers-reduced-motion: reduce){ .dtw .ap.apwait{animation:none;outline:3px solid var(--ot);outline-offset:2px} }
+  @media (prefers-reduced-motion: reduce){ .needfix{animation:none;outline:3px solid var(--ot);outline-offset:2px} }
+  .fixmsg{color:var(--bad);font-weight:700;margin:0 0 6px}
+  details{margin-top:6px} summary{cursor:pointer;color:var(--accent)}
+  blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:.9rem}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+  .tabs button{border:none;background:none;color:var(--muted);font:inherit;font-weight:700;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .linkbtn{border:none;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+
+  /* Rates & Definitions */
+  .badge{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.2px;padding:2px 7px;border-radius:999px;white-space:nowrap;vertical-align:middle}
+  .badge.confirmed{background:var(--good);color:#fff}
+  .badge.assumed{background:var(--warn);color:#fff}
+  .badge.missing{background:none;color:var(--muted);border:1px dashed var(--muted)}
+  @media (prefers-color-scheme: dark){ .badge.confirmed,.badge.assumed{color:#111} }
+  .keyrow{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.85rem;color:var(--muted);margin:8px 0 0}
+  .keyrow span{display:flex;gap:6px;align-items:center}
+  .ref h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:16px 0 4px}
+  .ref .rgroup:first-child h3{margin-top:4px}
+  .ref table td{padding:9px 4px}
+  .ref .nm{font-weight:700}
+  .ref .meta{font-size:.82rem;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .ref .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%;padding-left:12px}
+  .ref .val small{display:block;font-weight:400;font-size:.78rem;color:var(--muted);white-space:normal;max-width:190px;margin-left:auto}
+  .ref .val.none{color:var(--muted);font-weight:600}
+  .ref tr.missing .nm{color:var(--muted)}
+  .search{margin:0 0 14px}
+  .empty{font-size:.9rem;color:var(--muted);padding:6px 0}
+  .mealbox{margin-top:10px;max-width:340px}
+  td.ind{padding-left:18px;color:var(--muted)}
+  table.xt td,table.xt th{font-size:.84rem}
+  table.xt td.n .note{max-width:120px;margin-left:auto}
+  .extras{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 10px;font-size:.95rem}
+  .extras b{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+  <h1>14 Hour Rule ("Hog") Calculator</h1>
+  <p class="sub">Based on the 2026–2029 SDG&amp;E–IBEW Local 465 agreement: the 14 Hour Rule (II.45–II.46), call-out pay and travel (II.38–II.41), shift premiums (II.17–II.22), meals (II.70), the Cathodic Protection wage table (Exhibit A) and upgrade (III.86). A proof-of-concept tool, not an official ruling. Confirm with your steward.</p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabBtnCalc" aria-controls="tabCalc" aria-selected="true">Calculator</button>
+    <button type="button" role="tab" id="tabBtnRef" aria-controls="tabRef" aria-selected="false">Rates &amp; Definitions</button>
+  </div>
+
+  <section id="tabCalc" role="tabpanel" aria-labelledby="tabBtnCalc">
+
+  <div class="card">
+    <h2>1. Your position and regular shift</h2>
+    <div class="grid">
+      <div><label for="pos">Your position (Cathodic Protection)</label><select id="pos"><option value="">Choose your position</option></select></div>
+      <div><label for="rate">Straight-time hourly rate ($)</label><input type="number" id="rate" min="0" step="0.001" placeholder="fills in from your position"><div class="note" id="rateNote">Pick your position, or type the REGULAR rate from your pay stub.</div></div>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div><label for="ps">Regular shift start</label><input type="datetime-local" id="ps"></div>
+      <div><label for="pe">Regular shift end</label><input type="datetime-local" id="pe"></div>
+      <div><label for="paidHrs">Paid hours per regular shift</label><input type="number" id="paidHrs" min="0" step="0.25" value="8"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Overtime</h2>
+    <p class="note" style="margin-top:0">Add each stretch of overtime and pick its type. The rate and travel time fill in for you. Enter work time only: when you started (or arrived) to when you were released.</p>
+    <div id="blocks"></div>
+    <button class="add" id="addBlock" type="button">+ Add overtime</button>
+  </div>
+
+  <div class="card">
+    <h2>3. Following regular shift</h2>
+    <div class="nextshow" id="nextShow"></div>
+    <p id="hogNote" style="margin:0 0 8px;font-size:.95rem"></p>
+    <p class="note" id="nextState" style="margin:0"></p>
+    <input type="hidden" id="rs"><input type="hidden" id="re">
+    <div id="nextEdit" class="hidden" style="margin-top:10px;max-width:280px">
+      <label for="nextDay">Next workday</label><input type="date" id="nextDay">
+      <div class="note">Same hours as your regular shift (Cathodic Protection hours don't change).</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. Travel time</h2>
+    <div id="travelSum"></div>
+    <details>
+      <summary>Travel rules and settings</summary>
+      <p class="note">Travel is paid at the job's rate (double time) and gets shift premium (II.20). <b>Call-out:</b> ½ hour before you arrive + ½ hour after you're released (II.41); the ½ hour after is dropped if the call-out runs into your shift. <b>Pre-arranged that runs into your shift:</b> none (II.39), unless you had under 12 hours' notice or it started too early; then it's paid like a call-out. <b>Pre-arranged not next to your shift:</b> ½ + ½ (1996 LOU). <b>Working late:</b> none, you're still at work.</p>
+      <div class="grid">
+        <div><label for="early">Pre-arranged work counts as a call-out if it starts more than…</label>
+          <select id="early"><option value="3">3 hours before your shift (2026 agreement, II.39)</option><option value="4.5">4½ hours before your shift (1996 LOU)</option></select>
+          <div class="note">The book and the 1996 LOU disagree. Ask a steward which applies.</div></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="driveCounts" checked> <span>Count paid travel time toward the <span data-r="thresh">14</span> hours <span class="note">(CP members say yes)</span></span></label>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>5. Special situations</h2>
+    <label class="chk"><input type="checkbox" id="crew"> A majority of the crew (over 50%) wishes to work the regular shift</label>
+    <label class="chk"><input type="checkbox" id="vac"> The regular shift is a scheduled vacation day</label>
+    <label class="chk"><input type="checkbox" id="fws"> I'm on a Flexible Work Schedule (Section II.11)</label>
+    <label class="chk"><input type="checkbox" id="minCounts" checked> <span>Count the call-out minimum (II.38, II.46) toward the <span data-r="thresh">14</span> hours <span class="note">(confirm with a steward; the minimum is always paid)</span></span></label>
+  </div>
+
+  <div class="card calcwrap">
+    <button type="button" id="calcBtn" class="go">Calculate now</button>
+    <div id="missing" class="note"></div>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="card hidden" id="moneyCard">
+    <h2>Money earned</h2>
+    <div class="grid">
+      <div><label for="mealAmt">Meal reimbursement, per meal ($)</label><input type="number" id="mealAmt" min="0" step="0.25"><div class="note">Latest amount in the book (9/1/25). Change it if yours is higher.</div></div>
+      <div><label for="deduct">Subtract for taxes &amp; benefits (%, optional)</label><input type="number" id="deduct" min="0" max="100" step="1" placeholder="e.g. 40"><div class="note">Not applied to meal reimbursements.</div></div>
+    </div>
+    <div id="asstNag" class="hidden" style="margin:10px 0;padding:10px 12px;border-radius:8px;background:var(--win);border-left:4px solid var(--ot)">
+      <b>Did you have a CP Assistant with you?</b> <span class="note">You don't have the $<span data-r="upg">0.75</span>/hr upgrade (III.86) on any overtime yet.</span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;align-items:center">
+        <button type="button" class="add" id="nagYes">Yes, add it to all my overtime</button>
+        <button type="button" class="linkbtn" id="nagNo">No assistant this time</button>
+        <button type="button" class="linkbtn" id="nagOff">Turn off this reminder</button>
+      </div>
+    </div>
+    <div class="note" id="asstSum" style="margin:6px 0"></div>
+    <label class="chk" id="upgWrap"><input type="checkbox" id="upg"> <span>I was also in charge of a CP Assistant on my regular shifts <span class="note">(the shift I worked and the following shift; III.86, +$<span data-r="upg">0.75</span>/hr worked)</span></span></label>
+    <div id="upgOTWrap" class="hidden" style="margin:0 0 6px 26px;max-width:440px"><label for="upgOT">On overtime hours, the upgrade is…</label><select id="upgOT"><option value="mult">Multiplied by the OT rate</option><option value="flat">Flat $0.75 per hour</option></select><div class="note">Not settled yet. Ask a steward (question 7).</div></div>
+    <div class="calcwrap" style="margin-top:12px"><button type="button" id="moneyBtn" class="go">Calculate money earned</button></div>
+    <p class="note" style="margin-bottom:0">Estimates only. Without a percentage, figures are pre-tax and exclude benefits and deductions.</p>
+  </div>
+
+  <div id="money"></div>
+
+  <div class="card">
+    <p class="note" style="margin:0">Want the numbers behind this? See every rate, rule, and definition this calculator uses, with its source and whether it's confirmed, on the <button type="button" class="linkbtn" data-goto="ref">Rates &amp; Definitions</button> tab.</p>
+  </div>
+  </section>
+
+  <section id="tabRef" class="ref hidden" role="tabpanel" aria-labelledby="tabBtnRef">
+  <div class="card">
+    <h2>Rates &amp; definitions</h2>
+    <p class="note" style="margin-top:0">Every number the calculator uses, where it comes from, and how sure we are of it. The calculator reads from this same list, so the two always match. Section numbers are from the 2026–2029 agreement (signed May 13, 2026, effective Sept 1, 2026).</p>
+    <div class="keyrow">
+      <span><span class="badge confirmed">Confirmed</span> from the union book</span>
+      <span><span class="badge assumed">Needs a steward</span> our best reading, not yet confirmed</span>
+      <span><span class="badge missing">Not yet added</span> rule exists, details still being gathered</span>
+    </div>
+  </div>
+
+  <div class="search">
+    <label for="refQ">Search rates and definitions</label>
+    <input type="search" id="refQ" placeholder="e.g. call-out, travel, rest, double time, meals" autocomplete="off">
+  </div>
+
+  <div class="card">
+    <h2>Rates and rules</h2>
+    <div id="refRules"></div>
+  </div>
+
+  <div class="card">
+    <h2>Definitions</h2>
+    <div id="refDefs"></div>
+  </div>
+
+  <div class="card">
+    <h2>Source text</h2>
+    <details>
+      <summary>Section II.45 (14 Hour Rule)</summary>
+      <blockquote>An employee who has earned 14 hours straight time pay at overtime rates during the 16 hours preceding the employee's regular starting time may be relieved from duty for the employee's succeeding regular work period unless the employee has been off duty for the five (5) hours preceding the employee's regular starting time or unless a majority of employees from the crew (over 50%) wish to work. They may work at straight time rates for the remaining hours of their regular shift if they have the five (5) hours off (rest period) prior to four (4) hours into their regular shift. If the rest period overlaps with the employees regular shift, the employee will be compensated for those hours that overlap, at their regular straight time rate, provided they report to work and finish their regular shift. If relieved from duty under these circumstances, the employee shall receive two (2) hours straight time pay for the regular work period from which the employee has been relieved. If required to work during the employee's regular work period under these circumstances, the employee shall be paid at the rate of double time, plus they will receive an additional two (2) hours of straight time pay. (Except as stated in Flexible Work Schedule, Section II.11).<br><br>Employees should not work more than 30 continuous hours without a five-hour rest period.<br><br>Employees who are relieved from duty as a result of the 14 Hour Rule and who are scheduled for a vacation day will be allowed to reschedule that vacation day for a later date prior to November 1.</blockquote>
+    </details>
+    <details>
+      <summary>Section II.46 (Call-out minimum)</summary>
+      <blockquote>If an employee is called out for overtime duty from the employee's home, the employee is entitled to a minimum of two hours' pay at overtime rates. If the two hours overlap into the employee's regularly scheduled work shift, the straight time pay for that shift begins at the end of the two-hour period and ends at the regular quitting time. For example: If an employee whose regular starting time is 8:00 a.m. should be called to work at 7:00 a.m., the employee is entitled to be paid at the overtime rate from 7:00 a.m. until 9:00 a.m., and at the straight-time rate from 9:00 a.m. until 4:30 p.m. Should the employee continue on-duty after 4:30 p.m., such additional time would be computed at the overtime rate.</blockquote>
+    </details>
+    <details>
+      <summary>Section II.39 (Pre-arranged work before your shift)</summary>
+      <blockquote>Employees who report for prearranged work on workdays, and who continue to work into regular work hours shall be paid overtime compensation for actual work time up to regular starting time (i.e., no travel time or minimum). For the purpose of this section, prearranged work is deemed to be work for which advance notice of at least 12 hours (before the work is to start) has been given. If such 12 hours' notice is not given, or if the work is scheduled to start more than three (3) hours before the employee's regular starting time, it shall be considered a call-out and the minimum and travel time provision will apply.</blockquote>
+    </details>
+    <details>
+      <summary>Section II.41 (Call-out travel time)</summary>
+      <blockquote>When an employee is called out for overtime duty, the employee's pay shall start 1/2 hour before the employee's arrival at headquarters or at the job and shall end ½ hour after the employee is released. Travel time is to be considered working time.<br><br>If the employee is requested to arrive, and does arrive, at headquarters or on the job at a certain time under call-out provisions, the employee's pay shall start 1/2 hour before such stipulated reporting time and shall end 1/2 hour after the employee is released. In cases where such call-out duty extends into the employee's regular working hours, the terminal 1/2 hour shall not be allowed.</blockquote>
+    </details>
+    <details>
+      <summary>1996 LOU: Prearranged Overtime Meals and Travel Time (LOU Book p.137)</summary>
+      <blockquote>Summary. Regular work week: no travel time if 12 hours' notice was given AND work starts less than 4½ hours before regular start AND runs into regular hours; otherwise travel time (the terminal ½ hour is dropped if work runs into regular hours). Non-regular work days: no travel time if 12 hours' notice AND start less than 4½ hours before regular hours AND the job runs more than 4 hours. Otherwise travel time; jobs under 3 hours get 1 hour of travel with a 2-hour double-time minimum; jobs of 3 to 4 hours get 4 hours double time and no travel. Note: the LOU Book is marked "FINAL DRAFT 04.10.26", and the 2026 agreement (II.39) uses 3 hours, not 4½.</blockquote>
+    </details>
+    <p class="note" style="margin-bottom:0">Quoted from the 2026–2029 agreement (printed pp. 24–26) and the 2026 LOU Book. If anything here doesn't match your book, tell a steward.</p>
+  </div>
+  </section>
+</main>
+
+<script>
+/* =====================================================================
+   Cathodic Protection positions, Exhibit A (2026-2029 agreement, printed p.110).
+   'book' = the book's hourly rates effective 9/1/25, 9/1/26, 9/1/27, 9/1/28.
+   Each book rate is the 9/1/25 rate plus 5% a year, cut to 2 decimals. Pay stubs carry
+   the third decimal (Electrician NACE 1: book $67.36, stub $67.368), so the calculator
+   uses the unrounded value: 9/1/25 rate x 1.05^years, rounded to 3 decimals.
+   ===================================================================== */
+const WAGE_DATES = ['2025-09-01','2026-09-01','2027-09-01','2028-09-01'];
+const RAISE = 0.05;
+const POSITIONS = [
+  {id:'asstC',    name:'CP Assistant, C Level',      book:[42.48,44.60,46.83,49.17], upg:false},
+  {id:'asstB',    name:'CP Assistant, B Level',      book:[43.69,45.87,48.16,50.57], upg:false},
+  {id:'asstA',    name:'CP Assistant, A Level',      book:[48.69,51.12,53.68,56.36], upg:false},
+  {id:'elecNon',  name:'Electrician (Non-NACE 1)',   book:[61.58,64.65,67.89,71.28], upg:true},
+  {id:'elecNace', name:'Electrician (NACE 1)',       book:[64.16,67.36,70.73,74.27], upg:true},
+  {id:'leadNon',  name:'Cathodic Lead (Non-NACE 2)', book:[66.63,69.96,73.46,77.13], upg:true},
+  {id:'leadNace', name:'Cathodic Lead (NACE 2)',     book:[67.32,70.68,74.22,77.93], upg:true},
+];
+const payRate = (x, i) => Math.round(x.book[0] * Math.pow(1 + RAISE, i) * 1000) / 1000;
+const wageIdx = d => { let i = 0; WAGE_DATES.forEach((w,k) => { if(d >= new Date(w+'T00:00')) i = k; }); return i; };
+const shortDate = w => { const [y,m,d] = w.split('-'); return (+m)+'/'+(+d)+'/'+y.slice(2); };
+
+/* =====================================================================
+   RULE TABLE: the single source of truth for every number this tool uses.
+   The calculator AND the "Rates & Definitions" tab both read from here.
+   To change a rule: edit its value here, update its status, cite the source.
+   status: 'confirmed' = from the union book / LOU text
+           'assumed'   = our reading, needs a steward to confirm
+           'missing'   = rule exists but details aren't gathered yet (value: null)
+   Section numbers are from the 2026-2029 agreement.
+   ===================================================================== */
+const RULES = [
+  // ---- 14 Hour Rule (Hog), Section II.45 ----
+  {id:'thresh',   group:'14 Hour Rule (the hog)', name:'Hog threshold', value:14, show:'14 hr', unit:'straight-time pay earned at overtime rates', src:'II.45', status:'confirmed',
+   note:'Earned in the look-back window before your regular start time.'},
+  {id:'lookback', group:'14 Hour Rule (the hog)', name:'Look-back window', value:16, show:'16 hr', unit:'before your regular start time', src:'II.45', status:'confirmed',
+   note:'Only overtime pay inside this window counts toward the hog threshold.'},
+  {id:'rest',     group:'14 Hour Rule (the hog)', name:'Rest that cancels the hog', value:5, show:'5 hr', unit:'off duty before your regular start', src:'II.45', status:'confirmed',
+   note:'If you had this much time off before your shift, the hog doesn\'t apply.'},
+  {id:'report',   group:'14 Hour Rule (the hog)', name:'Latest report time after rest', value:4, show:'4 hr', unit:'into your regular shift', src:'II.45', status:'confirmed',
+   note:'If your 5-hour rest ends by then, you may report and finish the shift at straight time. Rest hours that overlap the shift are paid at straight time if you report and finish.'},
+  {id:'relief',   group:'14 Hour Rule (the hog)', name:'Pay when relieved (taking the hog)', value:2, show:'2 hr', unit:'straight-time pay', src:'II.45', status:'confirmed',
+   note:'Paid for the regular shift you\'re relieved from.'},
+  {id:'reqMult',  group:'14 Hour Rule (the hog)', name:'Rate if required to work the shift', value:2, show:'2×', unit:'double time', src:'II.45', status:'confirmed'},
+  {id:'reqBonus', group:'14 Hour Rule (the hog)', name:'Extra pay if required to work', value:2, show:'+2 hr', unit:'straight-time pay, on top of double time', src:'II.45', status:'confirmed'},
+  {id:'crew',     group:'14 Hour Rule (the hog)', name:'Crew majority', value:null, show:'Over 50%', unit:'of the crew wishing to work removes the relief', src:'II.45', status:'confirmed',
+   note:'How members are paid in this case still needs a steward.'},
+  {id:'maxRun',   group:'14 Hour Rule (the hog)', name:'Continuous-work limit', value:30, show:'30 hr', unit:'without a 5-hour rest (should not exceed)', src:'II.45', status:'confirmed'},
+  {id:'vacation', group:'14 Hour Rule (the hog)', name:'Vacation day lost to the hog', value:null, show:'Before Nov 1', unit:'reschedule it to a later date', src:'II.45', status:'confirmed'},
+
+  // ---- Call-outs, Sections II.38-II.46 ----
+  {id:'callMin',  group:'Call-outs', name:'Call-out minimum from home', value:2, show:'2 hr', unit:'pay at overtime rates', src:'II.46', status:'confirmed',
+   note:'Applies when you\'re called out for overtime from home.'},
+  {id:'callStMin',group:'Call-outs', name:'Call-out minimum in straight-time pay', value:4, show:'4 hr ST', unit:'never less than this', src:'II.38', status:'confirmed',
+   note:'At double time this equals the 2-hour minimum. At time and a half the calculator raises the minimum to 2.67 hours so the pay never falls under 4 straight-time hours.'},
+  {id:'minTravel',group:'Call-outs', name:'Travel counts inside the minimum', value:true, show:'Yes', unit:'travel + work, topped up to the minimum', src:'II.41 + II.46 (our reading)', status:'assumed',
+   note:'II.41 says travel is working time, so a 1-hour job plus ½ + ½ travel already meets the 2-hour minimum. Needs a steward (question 25).'},
+  {id:'callMulti',group:'Call-outs', name:'Second call-out within 2 hours', value:2, show:'No new minimum', unit:'minimum on the first call only', src:'II.40', status:'confirmed',
+   note:'Time on later calls is paid at double time for the actual time.'},
+  {id:'callOverlap', group:'Call-outs', name:'Call-out running into your shift', value:null, show:'OT first', unit:'then straight time to quitting time', src:'II.46', status:'confirmed',
+   note:'Straight time for the shift starts when the 2-hour minimum ends. Example: 8:00 start, called at 7:00 = OT 7:00–9:00, straight time 9:00–4:30.'},
+  {id:'callCancel', group:'Call-outs', name:'Call-out or pre-arranged OT canceled before you leave home', value:2, show:'2 hr ST', unit:'straight-time pay', src:'II.43', status:'confirmed',
+   note:'Not in the calculator yet.'},
+  {id:'phoneCall',  group:'Call-outs', name:'Phone call at home for technical information', value:0.2, show:'0.2 hr', unit:'at time and a half', src:'II.44', status:'confirmed',
+   note:'Not in the calculator yet.'},
+
+  // ---- Travel time ----
+  {id:'travBefore', group:'Travel time', name:'Call-out travel before you arrive', value:0.5, show:'½ hr', unit:'pay starts ½ hr before arrival', src:'II.41', status:'confirmed',
+   note:'Travel is working time, paid at the call-out\'s overtime rate. If you were told to arrive at a set time, pay starts ½ hr before that time.'},
+  {id:'travAfter',  group:'Travel time', name:'Call-out travel after release', value:0.5, show:'½ hr', unit:'pay ends ½ hr after release', src:'II.41', status:'confirmed',
+   note:'Dropped when the call-out runs into your regular shift.'},
+  {id:'travPreInto',group:'Travel time', name:'Pre-arranged work that runs into your shift', value:0, show:'No travel', unit:'and no minimum', src:'II.39', status:'confirmed',
+   note:'Needs 12+ hours\' notice. Without the notice, or if it starts too early, it counts as a call-out: travel and the minimum apply.'},
+  {id:'early',      group:'Travel time', name:'Too-early pre-arranged start', value:3, show:'3 hr vs 4½ hr', unit:'before your shift = call-out', src:'II.39 vs 1996 LOU', status:'assumed',
+   note:'The 2026 agreement says 3 hours; the 1996 LOU says 4½. The calculator uses 3 unless you switch it. Ask a steward (question 19 in our list).'},
+  {id:'notice',     group:'Travel time', name:'Pre-arranged notice', value:12, show:'12 hr', unit:'advance notice before the work starts', src:'II.39; Settlement #3094', status:'confirmed'},
+  {id:'travPreApart', group:'Travel time', name:'Pre-arranged work not next to your shift', value:1, show:'½ + ½ hr', unit:'travel, no call-out minimum', src:'1996 LOU (our reading)', status:'assumed',
+   note:'The LOU says travel time is paid when pre-arranged work doesn\'t run into your regular hours, but not how much. The calculator uses the II.41 call-out amounts. On a day off with 12+ hrs\' notice and a job over 4 hours, the LOU says no travel: enter 0.'},
+  {id:'travShortDayOff', group:'Travel time', name:'Short pre-arranged job on a day off', value:null, show:'Special rule', unit:'under 3 hr: +1 hr travel, 2 hr DT min; 3–4 hr: 4 hr DT', src:'1996 LOU', status:'missing',
+   note:'Not automatic yet. Enter the travel you were paid.'},
+  {id:'tempHQ',     group:'Travel time', name:'Temporary assignment to another headquarters', value:null, show:'2 min/mile', unit:'extra commute at straight time + mileage (min ½ hr)', src:'II.68', status:'missing',
+   note:'Daily allowance, not part of the hog. Not in the calculator yet.'},
+  {id:'repLoc',     group:'Travel time', name:'Reporting Location allowance', value:null, show:'$10 / $20 / $25', unit:'0–9 / 10–34 / 35+ miles', src:'II.69', status:'missing',
+   note:'Daily allowance, not part of the hog. Not in the calculator yet.'},
+
+  // ---- Wage rates, Cathodic Protection (Exhibit A) ----
+  ...POSITIONS.map(x => ({id:'wage_'+x.id, group:'Wage rates (Exhibit A, CP Division)', name:x.name, value:payRate(x,1), show:'$'+payRate(x,1).toFixed(3)+'/hr',
+   unit:'from 9/1/26 (book: $'+x.book[1].toFixed(2)+')', src:'Exhibit A, p.110', status:'confirmed',
+   note:'9/1/25 $'+x.book[0].toFixed(2)+' · 9/1/27 $'+x.book[2].toFixed(2)+' · 9/1/28 $'+x.book[3].toFixed(2)+'. The calculator picks the rate by the date of your shift.'})),
+  {id:'wageDec',  group:'Wage rates (Exhibit A, CP Division)', name:'Third decimal on pay stubs', value:null, show:'Book + 3rd decimal', unit:'e.g. $67.36 in the book, $67.368 on the stub', src:'Member pay stub, 11/2026', status:'assumed',
+   note:'Every book rate is the 9/1/25 rate plus 5% a year, cut to two decimals. The calculator uses the unrounded rate, which matches the Electrician (NACE 1) stub. Use your stub if it differs.'},
+
+  // ---- Overtime rates ----
+  {id:'otRates',  group:'Overtime rates', name:'Overtime rates', value:[{m:1.5,label:'Time and a half (1.5×)'},{m:2,label:'Double time (2×)'}], show:'1.5× / 2×', unit:'of your straight-time rate', src:'II.36–II.37', status:'confirmed',
+   note:'Set automatically for each block. You can override a block\'s rate if you were paid differently.'},
+  {id:'otHold',   group:'Overtime rates', name:'Holdover after your shift', value:3, show:'1.5× then 2×', unit:'time and a half for the first 3 hr, then double time', src:'II.36', status:'confirmed',
+   note:'The calculator splits a holdover automatically at 3 hours past the end of your shift. Meal time doesn\'t count toward the 3 hours (1957 Call-Out LOU, item 3) and is deducted unless you were on standby and released right after the meal.'},
+  {id:'otCall',   group:'Overtime rates', name:'Call-outs', value:2, show:'2×', unit:'all hours, including the minimum and travel', src:'II.40; 1957 Call-Out LOU, item 2', status:'confirmed',
+   note:'II.40 pays call-outs at double time; the 1957 LOU pays a call-back after release at double time with a 2-hour minimum.'},
+  {id:'otPre',    group:'Overtime rates', name:'Pre-arranged work', value:2, show:'2×', unit:'all hours', src:'CP practice; II.36–II.37, 1957 & 1996 LOUs', status:'assumed',
+   note:'CP members report pre-arranged is always double time. The book only defines time and a half for continuing your shift (II.36); day-off and weekend pre-arranged work is double time (II.37, LOUs). II.39 says "overtime compensation" for early starts without naming a rate.'},
+  {id:'otDayOff', group:'Overtime rates', name:'Work on a scheduled day off', value:2, show:'2×', unit:'all hours', src:'II.37', status:'confirmed'},
+  {id:'otEarly',  group:'Overtime rates', name:'Told to start early while on the job', value:2, show:'2×', unit:'up to regular start, minimum ½ hr', src:'II.47', status:'confirmed',
+   note:'Not in the calculator yet.'},
+
+  // ---- Meals, Section II.70 ----
+  {id:'mealOwn',    group:'Meals', name:'Your own mid-shift meal', value:null, show:'You bring it', unit:'on regular workdays and prearranged overtime', src:'II.70', status:'confirmed'},
+  {id:'mealBefore', group:'Meals', name:'Meal for starting early', value:1.5, show:'1.5+ hr', unit:'before your regular or prearranged OT shift', src:'II.70', status:'confirmed',
+   note:'One meal when work starts 1.5 hours or more before the shift and runs into it.'},
+  {id:'mealAfter',  group:'Meals', name:'First meal for working late', value:2, show:'2+ hr', unit:'past the end of your shift', src:'II.70', status:'confirmed',
+   note:'Earned when work continues more than 2 hours after the shift ends.'},
+  {id:'mealNext',   group:'Meals', name:'Second meal', value:5.5, show:'5.5 hr', unit:'after the first meal', src:'II.70', status:'confirmed',
+   note:'Checked against the 2026 agreement text.'},
+  {id:'mealThen',   group:'Meals', name:'Third meal', value:6.5, show:'6.5 hr', unit:'after the second meal', src:'II.70', status:'confirmed'},
+  {id:'mealRepeat', group:'Meals', name:'Fourth meal and after', value:6.5, show:'Every 6.5 hr', unit:'after the previous meal', src:'II.70 (our reading)', status:'assumed',
+   note:'The book stops at the third meal. The calculator keeps repeating every 6.5 hours (question 22).'},
+  {id:'mealAmt',    group:'Meals', name:'Meal reimbursement', value:19.00, show:'$19.00', unit:'per meal (breakfast, lunch or dinner), effective 9/1/25', src:'II.70', status:'confirmed',
+   note:'The 2026–2029 book still lists $19.00 (9/1/25) as the latest amount; no 9/1/26 amount is listed. You can change it in the calculator.'},
+  {id:'mealCallout',group:'Meals', name:'Meals on call-outs and pre-arranged work', value:null, show:'Same mealtimes', unit:'as working late; must be working at the mealtime', src:'II.70 (our reading)', status:'assumed',
+   note:'II.70: call-outs use "the foregoing rules", and no meal if released on or before the mealtime. The calculator gives a meal for each mealtime (2 hr after your shift, then 5.5, then 6.5) that falls during a call-out or pre-arranged job, plus the early-start meal (question 21).'},
+  {id:'mealPre5',   group:'Meals', name:'Prearranged overtime before 5:00 a.m.', value:null, show:'= call-out', unit:'for meal purposes', src:'II.70', status:'confirmed'},
+  {id:'mealShiftHrs', group:'Meals', name:'Call-out on a day off', value:null, show:'Last workday\'s hours', unit:'are used as your "shift hours"', src:'II.70', status:'confirmed',
+   note:'If you\'re changing shifts: called out after midnight on the change day, that day\'s shift hours; before midnight, the last workday\'s.'},
+  {id:'mealTravel', group:'Meals', name:'Pre-arranged work paid with travel time', value:null, show:'All meals', unit:'provided by the Company', src:'1996 LOU', status:'assumed',
+   note:'When pre-arranged work gets travel time, the Company provides all meals; when it doesn\'t, you bring your mid-shift meal and the Company provides meals before and after regular hours. "All meals" may add your mid-shift meal; not counted automatically.'},
+
+  // ---- Shift premiums, Sections II.17-II.22 ----
+  {id:'premDay',   group:'Shift premiums', name:'Work period starting 4:00 a.m. to noon', value:0, show:'None', unit:'no shift premium', src:'II.17', status:'confirmed'},
+  {id:'premSwing', group:'Shift premiums', name:'Work period starting noon to 8:00 p.m.', value:1.75, show:'$1.75/hr', unit:'shift premium', src:'II.17', status:'confirmed',
+   note:'Same amount in the 2026–2029 agreement.'},
+  {id:'premNight', group:'Shift premiums', name:'Work period starting 8:00 p.m. to 4:00 a.m.', value:2.00, show:'$2.00/hr', unit:'shift premium', src:'II.17', status:'confirmed',
+   note:'Same amount in the 2026–2029 agreement.'},
+  {id:'premExt',   group:'Shift premiums', name:'Extensions keep the same premium', value:null, show:'Same as start', unit:'for time worked as an extension of the work period', src:'II.18', status:'confirmed',
+   note:'A holdover after a day shift gets no premium; after a swing shift, it keeps the $1.75.'},
+  {id:'premOT',    group:'Shift premiums', name:'Premium on overtime', value:null, show:'× OT rate', unit:'premium multiplied by 1.5 or 2', src:'II.19', status:'confirmed',
+   note:'Example: $2.00 premium on double time = $4.00/hr.'},
+  {id:'premTravel',group:'Shift premiums', name:'Premium on travel time', value:null, show:'Yes', unit:'and travel sets which premium applies', src:'II.20', status:'confirmed',
+   note:'The ½ hour of travel before a call-out counts as the start of the work period, so a call-out at 8:15 p.m. starts at 7:45 p.m. ($1.75 tier).'},
+  {id:'premWorked',group:'Shift premiums', name:'Only hours actually worked', value:null, show:'Worked only', unit:'not holidays, sick leave or vacation', src:'II.21', status:'confirmed',
+   note:'The calculator leaves it off the call-out minimum top-up and the hog\'s 2 relief hours.'},
+  {id:'premMeal',  group:'Shift premiums', name:'Meal breaks don\'t start a new work period', value:null, show:'Same period', unit:'after a meal break', src:'II.22', status:'confirmed',
+   note:'If you broke for a meal in the middle of a stretch, the premium stays the one from the start.'},
+  {id:'premThrough',group:'Shift premiums', name:'Working straight through into your shift', value:null, show:'Call-out\'s premium', unit:'carries into the shift', src:'II.18 (our reading)', status:'assumed',
+   note:'If overtime runs right into your regular shift, the calculator treats the shift as a continuation of that work period.'},
+
+  // ---- Upgrades, Sections III.86-III.88 ----
+  {id:'upg',      group:'Upgrades', name:'In charge of a CP Assistant', value:0.75, show:'+$0.75/hr', unit:'on top of your rate, hours worked only', src:'III.86', status:'confirmed',
+   note:'For CP Electricians and Cathodic Leads. Check "I was in charge of a CP Assistant" on each overtime block; the calculator adds it to those overtime hours only, not to regular shifts.'},
+  {id:'upgOTmult',group:'Upgrades', name:'Upgrade on overtime', value:null, show:'× OT rate?', unit:'multiplied or flat', src:'III.86', status:'assumed',
+   note:'Paid on overtime (confirmed). Whether it\'s multiplied by 1.5 or 2 is question 7. You choose in the calculator.'},
+  {id:'upgAsst',  group:'Upgrades', name:'Assistant A covering for an absent Electrician', value:null, show:'Electrician pay', unit:'Non-NACE 1 rate unless proof of passing NACE', src:'CP Assistant LOU (2003), item 7; member answer', status:'assumed',
+   note:'The LOU gives the senior Assistant A Electrician pay while covering. Which Electrician rate is a member answer.'},
+  {id:'upgLead',  group:'Upgrades', name:'Electrician upgraded to Lead', value:null, show:'Non-NACE 2 rate', unit:'unless proof of passing NACE 2', src:'Member answer', status:'assumed'},
+  {id:'upgSteps', group:'Upgrades', name:'Upgrade time and step increases', value:null, show:'Doesn\'t count', unit:'toward step increases', src:'Upgrade Hours LOU (Feb 2026)', status:'confirmed'},
+  {id:'upgLevel', group:'Upgrades', name:'Assistant upgraded to a higher level', value:null, unit:'', src:'Not clear in the book', status:'missing',
+   note:'Question 6 for union leadership.'},
+
+  // ---- Out-of-town work, Section II.71 ----
+  {id:'lodging',  group:'Out-of-town work', name:'Away overnight on Company business', value:75, show:'$75/day', unit:'plus lodging, each full day', src:'II.71', status:'confirmed',
+   note:'Not in the calculator. Same amount in the 2026–2029 agreement.'},
+
+  // ---- Exceptions ----
+  {id:'fws', group:'Exceptions', name:'Flexible Work Schedule', value:null, unit:'', src:'II.11', status:'missing',
+   note:'II.45 has an exception for Flexible Work Schedules (4/10s: a 10-hr shift relieved = 4 hrs ST; 9/80: 3 hrs ST). Not modeled yet; the calculator tells you to check with a steward.'},
+
+  // ---- How the calculator reads the rules (needs confirming) ----
+  {id:'stDef',      group:'How the calculator reads the rules', name:'"Straight-time pay at overtime rates"', value:null, show:'Hours × rate', unit:'7 hr at 2× = 14 hr', src:'II.45 (our reading)', status:'assumed'},
+  {id:'minCounts',  group:'How the calculator reads the rules', name:'Call-out minimum counts toward the 14', value:true, show:'Yes', unit:'default; you can switch it off', src:'II.45 + II.46 (our reading)', status:'assumed'},
+  {id:'driveCounts',group:'How the calculator reads the rules', name:'Paid travel time counts toward the 14', value:true, show:'Yes', unit:'default; you can switch it off', src:'II.41 + member answer', status:'assumed',
+   note:'II.41 calls travel working time, paid at the overtime rate, and a CP member reports it counts.'},
+  {id:'extrasNot14',group:'How the calculator reads the rules', name:'Premiums, meals and upgrade count toward the 14', value:false, show:'No', unit:'they add dollars, not hours', src:'II.45 (our reading)', status:'assumed'},
+  {id:'minPaid',    group:'How the calculator reads the rules', name:'Call-out minimum is always paid', value:true, show:'Always', unit:'the checkbox only changes the 14-hour count', src:'II.46', status:'confirmed'},
+  {id:'driveRate',  group:'How the calculator reads the rules', name:'Travel pay rate', value:null, show:'Same as job', unit:'paid at its overtime block\'s rate', src:'II.41', status:'confirmed',
+   note:'II.41: pay starts ½ hour before arrival, so travel is paid like the rest of the call-out.'},
+  {id:'driveRest',  group:'How the calculator reads the rules', name:'Travel time and the rest period', value:null, show:'No effect', unit:'rest is measured from release', src:'Our reading', status:'assumed',
+   note:'The ½ hour after release is paid, but the calculator counts rest from when you were released (question 11).'},
+  {id:'restDef',    group:'How the calculator reads the rules', name:'"Off duty for the five hours preceding"', value:null, show:'Gap', unit:'end of last overtime to regular start', src:'II.45 (our reading)', status:'assumed'},
+  {id:'paidHrs',    group:'How the calculator reads the rules', name:'Paid hours per regular shift', value:8, show:'8 hr', unit:'default; you can change it', src:'Calculator setting', status:'assumed',
+   note:'Uses paid hours, not clock time, so an unpaid lunch doesn\'t throw it off.'},
+];
+
+const DEFS = [
+  {term:'Hog (14 Hour Rule)', src:'II.45', def:'Being relieved from your next regular shift after earning enough overtime pay with too little rest. You get 2 hours of straight-time pay for the shift you\'re relieved from.'},
+  {term:'Straight time', src:'II.45', def:'Your regular hourly rate (1×).'},
+  {term:'Time and a half', src:'II.36', def:'Pay at 1.5 times your straight-time rate. A holdover gets it for the first 3 hours.'},
+  {term:'Double time', src:'II.36–II.37', def:'Pay at 2 times your straight-time rate. A holdover past 3 hours, work on a day off, and call-outs.'},
+  {term:'Straight-time pay at overtime rates', src:'II.45 (our reading)', def:'Overtime hours multiplied by their rate. 7 hours at double time = 14 hours of straight-time pay. This is what the hog threshold counts.'},
+  {term:'Look-back window', src:'II.45', def:'The 16 hours just before your regular start time. Only overtime pay earned inside it counts toward the 14.'},
+  {term:'Rest period', src:'II.45', def:'Time off duty before your regular start time. 5 or more hours of rest cancels the hog.'},
+  {term:'Relieved from duty', src:'II.45', def:'Not working your following regular shift under the 14 Hour Rule.'},
+  {term:'Call-out', src:'II.38', def:'Being called back to work after your quitting time, once you\'ve been released. Pays at least 4 straight-time hours (2 hours at double time) and travel time.'},
+  {term:'Holdover', src:'II.36', def:'Overtime that continues straight from the end of your regular shift. No travel time; 1.5× for 3 hours, then 2×.'},
+  {term:'Pre-arranged overtime', src:'II.39, II.50', def:'Overtime scheduled with at least 12 hours\' notice. If it runs into your shift and starts no more than 3 hours early, it gets no travel time and no minimum.'},
+  {term:'Travel time', src:'II.41', def:'On a call-out, pay starts ½ hour before you arrive and ends ½ hour after you\'re released. It\'s working time, paid at the overtime rate and with shift premium.'},
+  {term:'Work period', src:'II.17–II.22', def:'A stretch of work that starts at one time and continues, meal breaks included. Its start time (travel included) decides the shift premium, and holdovers that continue it keep the same premium.'},
+  {term:'Shift premium', src:'II.17', def:'Extra pay per hour for work periods that start in the afternoon/evening ($1.75) or at night ($2.00). Multiplied by the overtime rate on overtime.'},
+  {term:'Meal reimbursement', src:'II.70', def:'A set dollar amount per meal ($19.00 as of 9/1/25) when overtime earns a meal and the Company doesn\'t provide one.'},
+  {term:'Upgrade (in charge of an assistant)', src:'III.86', def:'$0.75 per hour worked on top of your rate when a CP Electrician or Lead is in charge of a CP Assistant.'},
+  {term:'NACE 1 / NACE 2', src:'III.87–III.88', def:'Corrosion certifications. CP Electricians need NACE 1 and Leads need NACE 2. Pay goes up only after promotion, not just certification.'},
+  {term:'Crew majority', src:'II.45', def:'More than 50% of the crew wishing to work the regular shift. When this happens, the hog relief doesn\'t apply.'},
+  {term:'Flexible Work Schedule', src:'II.11', def:'An alternate work schedule (4/10 or 9/80) with its own exception to the 14 Hour Rule. Not covered by this calculator yet.'},
+];
+
+const RULE = id => { const r = RULES.find(x => x.id === id); if(!r) throw new Error('Unknown rule: '+id); return r; };
+const THRESH   = RULE('thresh').value;
+const LOOK     = RULE('lookback').value;
+const REST     = RULE('rest').value;
+const REPORT   = RULE('report').value;
+const RELIEF   = RULE('relief').value;
+const REQMULT  = RULE('reqMult').value;
+const REQBONUS = RULE('reqBonus').value;
+const MAXRUN   = RULE('maxRun').value;
+const CALLMIN  = RULE('callMin').value;
+const CALL_ST  = RULE('callStMin').value;
+const MULTI_WIN= RULE('callMulti').value;
+const OT_RATES = RULE('otRates').value;
+const T_BEFORE = RULE('travBefore').value;
+const T_AFTER  = RULE('travAfter').value;
+const EARLY_DEFAULT = RULE('early').value;
+const HOLD_15  = RULE('otHold').value;
+const HOLD_RATE = 1.5, DT = RULE('otCall').value;
+const PREM = {day: RULE('premDay').value, swing: RULE('premSwing').value, night: RULE('premNight').value};
+const PREM_SWING_FROM = 12, PREM_NIGHT_FROM = 20, PREM_DAY_FROM = 4;   // II.17 boundaries (hour of day)
+const premAt = d => { const h = d.getHours() + d.getMinutes()/60;
+  return (h >= PREM_DAY_FROM && h < PREM_SWING_FROM) ? PREM.day : (h >= PREM_SWING_FROM && h < PREM_NIGHT_FROM) ? PREM.swing : PREM.night; };
+const premName = p => p === PREM.night ? 'Night premium' : p === PREM.swing ? 'Afternoon/evening premium' : 'No premium';
+const premWhen = p => p === PREM.night ? 'between 8 p.m. and 4 a.m.' : p === PREM.swing ? 'between noon and 8 p.m.' : 'between 4 a.m. and noon';
+const MEAL_AMT    = RULE('mealAmt').value;
+const MEAL_BEFORE = RULE('mealBefore').value;
+const MEAL_AFTER  = RULE('mealAfter').value;
+const MEAL_NEXT   = RULE('mealNext').value;
+const MEAL_THEN   = RULE('mealThen').value;
+const UPG         = RULE('upg').value;
+</script>
+<script>
+(function(){
+  const H = 3600e3;
+  const $ = id => document.getElementById(id);
+  const blocksEl = $('blocks');
+
+  function toLocalInput(d){
+    const p = n => String(n).padStart(2,'0');
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function fmt(d){ return d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}); }
+  function fmtT(d){ return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+  function fmtH(h){ const r = Math.round(h*100)/100; return (Number.isInteger(r) ? r : r.toFixed(2)) + ' hr'; }
+  function num(h){ const r = Math.round(h*100)/100; return Number.isInteger(r) ? String(r) : r.toFixed(2); }
+  function money(x){ return '$' + x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function parse(v){ if(!v) return null; const d = new Date(v); return isNaN(d) ? null : d; }
+  function overlap(a0,a1,b0,b1){ return Math.max(0, Math.min(a1,b1) - Math.max(a0,b0)); }
+
+  // Date (calendar) + one time box + one AM/PM button. The hidden input holds the combined value.
+  function enhance(inp){
+    if(inp._refresh) return;
+    inp.type = 'hidden';
+    const p = n => String(n).padStart(2,'0');
+    const w = document.createElement('div'); w.className = 'dtw';
+    const dIn = document.createElement('input'); dIn.type='date'; dIn.className='d'; dIn.setAttribute('aria-label','Date');
+    const tIn = document.createElement('input'); tIn.type='text'; tIn.className='tm'; tIn.inputMode='numeric';
+    tIn.placeholder='7:30'; tIn.setAttribute('aria-label','Time (hour:minutes)'); tIn.autocomplete='off';
+    const ap = document.createElement('button'); ap.type='button'; ap.className='ap'; ap.textContent='AM';
+    ap.setAttribute('aria-label','Switch AM or PM');
+    w.append(dIn,tIn,ap); inp.after(w);
+
+    // Parse "7", "7:30", "730", "0730", "19:30" -> {h12, m, pm?} ; pm set only if typed as 24-hr (13-23)
+    function parseTime(txt){
+      const t = txt.trim().replace(/[^0-9:]/g,'');
+      if(!t) return null;
+      let h, m;
+      if(t.includes(':')){ const [a,b] = t.split(':'); h = parseInt(a,10); m = b==='' ? 0 : parseInt(b,10); }
+      else if(t.length <= 2){ h = parseInt(t,10); m = 0; }
+      else { h = parseInt(t.slice(0,-2),10); m = parseInt(t.slice(-2),10); }
+      if(isNaN(h) || isNaN(m) || m > 59) return null;
+      if(h === 0) return {h12:12, m, pm:false};
+      if(h >= 13 && h <= 23) return {h12:h-12, m, pm:true};
+      if(h >= 1 && h <= 12) return {h12:h, m, pm:null};
+      return null;
+    }
+    const apCheck = () => { ap.classList.remove('apwait','blink'); void ap.offsetWidth; ap.classList.add('blink'); };
+    function push(){
+      const pt = parseTime(tIn.value);
+      if(pt && ap.classList.contains('apwait')) apCheck();
+      tIn.classList.toggle('bad', !!tIn.value.trim() && !pt);
+      dIn.classList.toggle('bad', !!pt && !dIn.value);
+      if(!dIn.value || !pt) return;
+      if(pt.pm !== null) ap.textContent = pt.pm ? 'PM' : 'AM';
+      let h = pt.h12 % 12; if(ap.textContent === 'PM') h += 12;
+      inp.value = dIn.value + 'T' + p(h) + ':' + p(pt.m);
+      inp.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    inp._setDate = v => { if(!inp.value && !dIn.value){ dIn.value = v; push(); } };
+    inp._follow = v => { if(!inp.value && v){ dIn.value = v; push(); } };   // an unfinished box takes the new date
+    inp._forceDate = v => { dIn.value = v; push(); };
+    inp._date = () => dIn.value;
+    inp._refresh = () => {
+      const d = parse(inp.value);
+      if(!d){ dIn.value=''; tIn.value=''; return; }
+      if(ap.classList.contains('apwait')) apCheck();   // a time filled in for you: one short reminder to check AM/PM
+      dIn.value = d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+      const h = d.getHours();
+      tIn.value = (h % 12 === 0 ? 12 : h % 12) + ':' + p(d.getMinutes());
+      ap.textContent = h < 12 ? 'AM' : 'PM';
+      tIn.classList.remove('bad');
+    };
+    const stop = e => e.stopPropagation();
+    dIn.addEventListener('input', e=>{ stop(e); push(); });
+    dIn.addEventListener('change', e=>{ stop(e); push(); });
+    tIn.addEventListener('input', e=>{ stop(e); push(); });
+    tIn.addEventListener('change', stop);
+    tIn.addEventListener('blur', ()=>{ if(parseTime(tIn.value) && inp.value) inp._refresh(); });
+    ap.addEventListener('click', ()=>{ ap.classList.remove('apwait','blink'); ap.textContent = ap.textContent === 'AM' ? 'PM' : 'AM'; push(); });
+    inp._refresh();
+    if(!inp.value) ap.classList.add('apwait');
+  }
+
+  let shown = false, mshown = false;
+  function calc(){
+    const r = compute();
+    $('calcBtn').dataset.ready = r.ok ? '1' : '0';
+    markMissing(r);
+    if(shown){
+      $('out').innerHTML = '<div class="card"><p class="alert">Your inputs changed. Click Calculate now to update the results.</p></div>';
+      shown = false;
+    }
+    if(mshown){ $('money').innerHTML = ''; mshown = false; }
+    $('moneyCard').classList.add('hidden');
+    showLive(r);
+    if(typeof syncAsst === 'function') syncAsst();
+  }
+  // Missing info: after a Calculate press that can't finish, the boxes still needed blink until they're filled in.
+  let tried = false;
+  function markMissing(r){
+    document.querySelectorAll('.needfix').forEach(el => el.classList.remove('needfix'));
+    if(r.ok){ $('missing').innerHTML = tried ? '<span style="color:var(--good);font-weight:700">Everything is filled in. Click Calculate now.</span>' : ''; return; }
+    if(!tried){ $('missing').innerHTML = ''; return; }
+    const els = [...new Set((r.bad || []).filter(Boolean))];
+    els.forEach(el => el.classList.add('needfix'));
+    $('missing').innerHTML = '<p class="fixmsg">Some info is missing. Scroll up and check the blinking box'+(els.length===1?'':'es')+' to complete the calculation.</p><ul>' + r.errs.map(e=>'<li>'+e+'</li>').join('') + '</ul>';
+  }
+  function tryCalc(){
+    const r = compute();
+    if(r.ok) return r;
+    tried = true; markMissing(r);
+    const first = [...new Set((r.bad || []).filter(Boolean))][0];
+    if(first && $('nextEdit').contains(first)){ nextOpen = true; showNextState(); }
+    if(first) first.scrollIntoView({behavior:'smooth', block:'center'});
+    return null;
+  }
+  // Live parts of the form: travel per block, the travel summary, and the hog trade-off line
+  const TYPE_TXT = {hold:'Working late', pre:'Pre-arranged', call:'Call-out'};
+  function showLive(r){
+    const tv = r.travel || [];
+    [...blocksEl.children].forEach((d,k)=>{
+      const t = tv.find(x => x.i === k+1), el = d.querySelector('.dauto');
+      if(el) el.textContent = t ? num(t.dAuto)+' hr · '+t.autoWhy : 'fills in once the times are entered';
+      const ov = d.querySelector('.dh'); if(ov) ov.placeholder = t ? 'book: '+num(t.dAuto) : 'auto';
+      const pi = (r.premInfo || []).find(x => x.i === k+1), pel = d.querySelector('.dprem');
+      if(pel) pel.innerHTML = !pi ? '' : pi.prem > 0
+        ? '<b>'+premName(pi.prem)+': '+money(pi.prem)+'/hr</b>, times the overtime rate (work period started '+fmt(pi.perStart)+(pi.kind === 'hold' ? ' with your shift' : '')+'; II.17–II.19)'
+        : 'Shift premium: none (work period started '+fmt(pi.perStart)+(pi.kind === 'hold' ? ' with your shift' : '')+', between 4 a.m. and noon; II.17)';
+    });
+    if(!tv.length){ $('travelSum').innerHTML = '<p class="note" style="margin:0">Fills in from your overtime blocks once the times are entered.</p>'; }
+    else {
+      let h = '<div class="tw"><table><tr><th>Overtime</th><th class="n">Travel paid</th></tr>';
+      tv.forEach(t => { h += '<tr><td>Block '+t.i+' · '+TYPE_TXT[t.type]+'<div class="note">'+t.dWhy+'</div></td><td class="n">'+num(t.dPaid)+' hr</td></tr>'; });
+      const tot = tv.reduce((a,t)=>a+t.dPaid,0);
+      h += '<tr><th>Total travel (paid at double time'+($('driveCounts').checked?', counts toward the 14':'')+')</th><th class="n">'+num(tot)+' hr</th></tr></table></div>';
+      $('travelSum').innerHTML = h;
+    }
+    const paid = Math.max(0, parseFloat($('paidHrs').value)||0), lost = Math.max(0, paid - RELIEF);
+    $('hogNote').innerHTML = 'If you take the hog: you\'re credited <b>'+num(RELIEF)+' regular hours</b> for this shift and give up the other <b>'+num(lost)+' regular hours</b> (the same as <b>'+num(lost/2)+' double-time hours</b>).';
+  }
+  function blink(scope){
+    scope.querySelectorAll('.drivebox .row, .ap').forEach(el=>{
+      el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink');
+    });
+  }
+
+  // Overtime dates: default to the regular-shift date; end date follows start date;
+  // if the end time is earlier than the start on the same date, roll the end to the next day.
+  function nextDay(ymd){ const d = new Date(ymd+'T12:00'); d.setDate(d.getDate()+1);
+    const p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+  function syncBlockDates(div){
+    const bs = div.querySelector('.bs'), be = div.querySelector('.be');
+    // Working late starts when the shift (or the previous working-late block) ends
+    if(div.querySelector('.bt').value === 'hold' && !bs.value){
+      let st = $('pe').value;
+      [...blocksEl.children].slice(0, [...blocksEl.children].indexOf(div)).forEach(o=>{
+        if(o.querySelector('.bt').value === 'hold' && o.querySelector('.be').value) st = o.querySelector('.be').value; });
+      if(st){ bs.value = st; bs._refresh(); }
+    }
+    const base = ($('pe')._date && $('pe')._date()) || ($('ps')._date && $('ps')._date());
+    if(base) bs._follow(base);
+    if(bs._date()) be._follow(bs._date());
+    const s0 = parse(bs.value), e0 = parse(be.value);
+    if(s0 && e0 && e0 <= s0 && be._date() === bs._date()) be._forceDate(nextDay(bs._date()));
+  }
+  function syncAllBlocks(){ [...blocksEl.children].forEach(syncBlockDates); }
+
+  function addBlock(start, end, mult, type){
+    const div = document.createElement('div');
+    div.className = 'block';
+    div.innerHTML =
+      '<h3>Overtime block</h3><button type="button" class="rm">Remove</button>' +
+      '<label class="chk baWrap" style="margin:0 0 8px"><input type="checkbox" class="ba"> <span>I was in charge of a CP Assistant <span class="note">(+$0.75/hr worked, III.86)</span></span></label>' +
+      '<div class="grid">' +
+      '<div><label>Type of overtime</label><select class="bt"><option value="pre">Pre-arranged overtime</option><option value="call">Call-out overtime</option><option value="hold">Working late (after your regular shift)</option></select></div>' +
+      '<div><label>Rate paid</label><select class="bm"><option value="auto">Automatic</option>' + OT_RATES.map(o=>'<option value="'+o.m+'">'+o.label+'</option>').join('') + '</select></div>' +
+      '</div><div class="grid" style="margin-top:10px">' +
+      '<div><label>Start (started work / arrived)</label><input type="datetime-local" class="bs"></div>' +
+      '<div><label>End (released)</label><input type="datetime-local" class="be"></div>' +
+      '</div>' +
+      '<div class="note dprem" style="margin-top:6px"></div>' +
+      '<label class="chk bnWrap"><input type="checkbox" class="bn" checked> <span>I got 12+ hours\' notice (II.39)</span></label>' +
+      '<div class="drivebox"><div class="row"><b style="font-size:.9rem">Travel time:</b><span class="note dauto">fills in once the times are entered</span></div>' +
+      '<details class="dov"><summary class="note">Paid a different amount?</summary><div class="hrs"><label>Travel hours paid</label><input type="number" class="dh" min="0" step="0.25" placeholder="auto"></div></details></div>' +
+      '<div class="mealbox"><div class="note" style="margin-bottom:6px">Meals will be calculated at the bottom per your hours entered.</div><label>Meals on this block <span class="note">(only if you were paid a different number)</span></label><input type="number" class="bml" min="0" step="1" placeholder="auto (II.70)"></div>';
+    if(start) div.querySelector('.bs').value = toLocalInput(start);
+    if(end) div.querySelector('.be').value = toLocalInput(end);
+    div.querySelector('.bm').value = String(mult || 'auto');
+    const bt = div.querySelector('.bt');
+    bt.value = type || 'call';
+    // a new block starts with the same assistant answer as the block above it
+    const prevBlk = blocksEl.lastElementChild;
+    if(prevBlk) div.querySelector('.ba').checked = prevBlk.querySelector('.ba').checked;
+    div.querySelector('.ba').addEventListener('change', e => { if(e.target.checked && !upgTouched){ $('upg').checked = true; } });
+    const showType = () => {
+      const t = bt.value;
+      div.querySelector('.bnWrap').classList.toggle('hidden', t !== 'pre');
+      div.querySelector('.drivebox').classList.toggle('hidden', t === 'hold');
+      div.querySelector('.bm option[value="auto"]').textContent = t === 'hold' ? 'Automatic: 1.5× first 3 hr, then 2×' : 'Automatic: 2× (double time)';
+    };
+    bt.addEventListener('change', () => { showType(); syncBlockDates(div); }); showType();
+    enhance(div.querySelector('.bs')); enhance(div.querySelector('.be'));
+    div.addEventListener('input', () => syncBlockDates(div));
+    if(blocksEl.children.length) setTimeout(()=>blink(div), 50);
+    div.querySelector('.rm').onclick = () => { div.remove(); renumber(); calc(); };
+    div.addEventListener('input', calc);
+    div.addEventListener('change', calc);
+    blocksEl.appendChild(div);
+    if($('ps')._date) syncBlockDates(div);
+    renumber();
+  }
+  function renumber(){
+    [...blocksEl.children].forEach((b,i)=> b.querySelector('h3').textContent = 'Overtime block ' + (i+1));
+  }
+
+  function compute(){
+    let mhtml = '';
+    const P = parse($('ps').value), PE = parse($('pe').value);
+    const S = parse($('rs').value), E = parse($('re').value);
+    $('nextShow').innerHTML = S ? '<b>'+S.toLocaleString(undefined,{weekday:'long',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</b>'+(E && E > S ? ' to <b>'+fmtT(E)+'</b>' : '') : 'Fills in from the regular shift you worked.';
+    const paidHrs = Math.max(0, parseFloat($('paidHrs').value)||0);
+    const rate = parseFloat($('rate').value);
+    const hasRate = rate > 0;
+    const EARLY = parseFloat($('early').value) || EARLY_DEFAULT;
+    const driveCounts = $('driveCounts').checked;
+    const minCounts = $('minCounts').checked;
+    const errs = [], bad = [];
+    const dt = el => el.nextElementSibling;   // the visible date/time boxes for a hidden input
+    if(!P || !PE){ errs.push('Regular shift you worked: enter the date, start time, and end time.'); if(!P) bad.push(dt($('ps'))); if(!PE) bad.push(dt($('pe'))); }
+    if(!S || !E) { errs.push('Following regular shift: enter the start and end.'); if(P && PE && PE > P) bad.push($('nextDay'));
+      [...blocksEl.children].forEach(b=>{ ['.bs','.be'].forEach(c=>{ if(!parse(b.querySelector(c).value)) bad.push(dt(b.querySelector(c))); }); });
+      return {ok:false, errs, bad, travel:[], premInfo:[]}; }
+    if(E <= S){ errs.push('Following regular shift end must be after its start.'); bad.push($('nextDay')); }
+    const hasPrev = P && PE && PE > P;
+    if(P && PE && PE <= P){ errs.push('Regular shift you worked: end must be after start.'); bad.push(dt($('pe'))); }
+    if(hasPrev && P >= S){ errs.push('Your next workday must be after the shift you worked.'); bad.push($('nextDay')); }
+
+    const blocks = [];
+    [...blocksEl.children].forEach((b,i)=>{
+      const s = parse(b.querySelector('.bs').value), e = parse(b.querySelector('.be').value);
+      const mSel = b.querySelector('.bm').value, mAuto = mSel === 'auto';
+      const m = mAuto ? null : parseFloat(mSel);
+      const type = b.querySelector('.bt').value;
+      const notice = b.querySelector('.bn').checked;
+      const dv = b.querySelector('.dh').value.trim();
+      const dOv = (dv === '' || type === 'hold') ? null : Math.max(0, parseFloat(dv) || 0);
+      if(!s || !e) { errs.push('Block '+(i+1)+': enter a start and end.'); if(!s) bad.push(dt(b.querySelector('.bs'))); if(!e) bad.push(dt(b.querySelector('.be'))); return; }
+      if(e <= s) { errs.push('Block '+(i+1)+': end must be after start.'); bad.push(dt(b.querySelector('.be'))); return; }
+      const mv = b.querySelector('.bml').value.trim();
+      const mealOv = mv === '' ? null : Math.max(0, Math.floor(parseFloat(mv) || 0));
+      const asst = b.querySelector('.ba').checked;
+      blocks.push({div:b, i:i+1, s, e, m, mAuto, type, home: type === 'call', notice, dOv, mealOv, asst});
+    });
+
+    // ---------- Classify each block by the type the member picked (II.36, II.38, II.39, II.41) ----------
+    const TOL = 60e3, MEAL_GAP = 1;   // a working-late block may follow the last one after a meal break of up to 1 hr
+    const byS = [...blocks].sort((a,b)=>a.s-b.s);
+    byS.forEach(b=>{
+      if(b.type === 'hold'){ b.prevB = b.nextB = null; return; }
+      b.prevB = byS.find(x => x !== b && x.type !== 'hold' && Math.abs(+x.e - +b.s) <= TOL) || null;
+      b.nextB = byS.find(x => x !== b && x.type !== 'hold' && Math.abs(+x.s - +b.e) <= TOL) || null;
+    });
+    { let holdEnd = hasPrev ? +PE : null, first = true;
+      byS.filter(b => b.type === 'hold').forEach(b=>{
+        b.kind = 'hold'; b.head = null;
+        if(holdEnd === null){ errs.push('Block '+b.i+': working late needs the regular shift you worked (step 1).'); bad.push(b.div.querySelector('.bt')); return; }
+        const gap = (+b.s - holdEnd)/H, ok = first ? Math.abs(gap) <= TOL/H : (gap >= -TOL/H && gap <= MEAL_GAP + 1e-9);
+        if(!ok){ bad.push(dt(b.div.querySelector('.bs'))); bad.push(b.div.querySelector('.bt')); }
+        if(!ok) errs.push('Block '+b.i+': working late should start '+(first ? 'when your regular shift ends ('+fmtT(PE)+')' : 'when the last working-late block ends (or after a meal break of up to 1 hr)')+'. If you went home first, choose Pre-arranged or Call-out.');
+        holdEnd = Math.max(holdEnd, +b.e); first = false;
+      });
+    }
+    const heads = [];
+    byS.forEach(b=>{
+      if(b.type === 'hold') return;
+      if(b.prevB && b.prevB.head){ b.head = b.prevB.head; b.kind = b.head.kind; return; }
+      b.head = b; heads.push(b);
+      // the work period runs from this block through any blocks that start right as the last one ends
+      let last = b, guard = 0; while(last.nextB && guard++ < 50) last = last.nextB;
+      b.lastB = last;
+      b.intoShift = +b.s < +S && +last.e >= +S - TOL;
+      const early = (+S - +b.s)/H;
+      if(b.type === 'call'){ b.kind = 'call'; b.why = 'call-out'; }
+      else if(b.intoShift && b.notice && early <= EARLY + 1e-9){ b.kind = 'preNo'; b.why = 'pre-arranged with 12+ hr notice and ran into your shift (II.39)'; }
+      else if(b.intoShift){ b.kind = 'call'; b.preAsCall = true;
+        b.why = (!b.notice ? 'less than 12 hr notice' : 'started more than '+num(EARLY)+' hr before your shift') + ', so it\'s paid like a call-out (II.39)'; }
+      else { b.kind = 'pre'; b.why = 'pre-arranged, not next to your shift (1996 LOU)'; }
+    });
+    // Automatic rate: call-outs and pre-arranged work are double time (II.37, II.40, 1957 LOU; CP practice). Working late is split below (II.36).
+    byS.forEach(b=>{ if(b.mAuto) b.m = b.kind === 'hold' ? HOLD_RATE : DT; });
+    // Travel time: ½ hr before arrival on the first block of a call-out, ½ hr after release on the last (II.41)
+    byS.forEach(b=>{
+      const h = b.head, trav = !!h && (h.kind === 'call' || h.kind === 'pre');
+      const lead = trav && b === h ? T_BEFORE : 0;
+      const term = trav && !b.nextB && !h.intoShift ? T_AFTER : 0;
+      b.dAuto = lead + term;
+      b.dPaid = b.dOv !== null ? b.dOv : b.dAuto;
+      b.dLead = b.dOv !== null ? Math.min(b.dOv, lead) : lead;
+      if(b.kind === 'hold') b.autoWhy = 'none: you\'re still at work';
+      else if(!h) b.autoWhy = '';
+      else if(h.kind === 'preNo') b.autoWhy = 'none: '+h.why;
+      else {
+        const parts = [];
+        if(lead) parts.push('½ hr before you arrived');
+        if(term) parts.push('½ hr after release');
+        b.autoWhy = (parts.join(' + ') || 'continues the block before') + (b === h && h.intoShift ? ' (none after: ran into your shift)' : '') + (b === h && h.preAsCall ? '; '+h.why : '') + ' (II.41)';
+      }
+      b.dWhy = b.dOv !== null ? 'entered by you (book: '+num(b.dAuto)+' hr)' : b.autoWhy;
+      b.dType = b.dPaid > 0 ? (h && h.kind === 'pre' ? 'pre' : 'call') : null;
+    });
+    const premInfo = [];
+    const travel = byS.map(b => ({i:b.i, type:b.type, dAuto:b.dAuto, dPaid:b.dPaid, autoWhy:b.autoWhy, dWhy:b.dWhy})).sort((a,b)=>a.i-b.i);
+    // Call-out minimum: 2 hrs at OT rates (II.46), never under 4 straight-time hrs (II.38). Travel counts inside it.
+    // A second call-out within 2 hrs of the first gets no new minimum (II.40).
+    let lastCall = null;
+    heads.forEach(h=>{
+      if(h.kind !== 'call') return;
+      if(lastCall !== null && +h.s - lastCall < MULTI_WIN*H){ h.noMin = true; return; }
+      lastCall = +h.s;
+      const minHrs = Math.max(CALLMIN, CALL_ST / h.m);
+      let tot = 0, b = h, guard = 0;
+      while(b && guard++ < 50){ tot += (b.e - b.s)/H + b.dPaid; if(b === h.lastB) break; b = b.nextB; }
+      const top = Math.max(0, minHrs - tot);
+      if(top > 1e-9) h.lastB.minTop = top;
+    });
+
+    // II.36: working late = 1.5x for the first 3 hrs worked after the shift, then 2x. Meal breaks don't count toward
+    // the 3 hrs (1957 Call-Out LOU, item 3), so the clock runs on hours worked. Automatic blocks are split at that point.
+    { const p1 = 'first '+HOLD_15+' hr of working late, 1.5× (II.36)', p2 = 'after '+HOLD_15+' hr of working late, 2× (II.36)';
+      const split = new Map(); let cum = 0;
+      byS.filter(b => b.kind === 'hold').forEach(b=>{
+        const w = (b.e - b.s)/H, left = HOLD_15 - cum;
+        if(!b.mAuto){ b.rateOff = left <= 1e-9 ? b.m !== DT : (w <= left + 1e-9 ? b.m !== HOLD_RATE : true); }
+        else if(left <= 1e-9){ b.m = DT; b.part = p2; }
+        else if(w <= left + 1e-9){ b.m = HOLD_RATE; b.part = p1; }
+        else { const T = new Date(+b.s + left*H);
+          split.set(b, [Object.assign({}, b, {e:T, m:HOLD_RATE, part:p1}), Object.assign({}, b, {s:T, m:DT, part:p2, mealOv: b.mealOv === null ? null : 0})]); }
+        cum += w;
+      });
+      const segs = []; blocks.forEach(b => split.has(b) ? segs.push(...split.get(b)) : segs.push(b));
+      blocks.length = 0; blocks.push(...segs);
+    }
+    if(!blocksEl.children.length){ errs.push('Add at least one overtime block.'); bad.push($('addBlock')); }
+    const winStart = new Date(S - LOOK*H);
+    const cutoff = new Date(S - REST*H);        // must stop working by here to have 5-hr rest
+    const latestReport = new Date(+S + REPORT*H);
+    let earned = 0;
+    const rows = [];
+    blocks.forEach(b=>{
+      const worked = (b.e - b.s)/H;
+      const minTop = b.minTop || 0;
+      const minApplied = minCounts && minTop > 0;
+      const paidEnd = new Date(+b.e + (minApplied ? minTop : 0)*H);
+      const inWin = overlap(+b.s, +paidEnd, +winStart, +S)/H;
+      const workSt = inWin * b.m;
+      // travel credited only if the block is at least partly inside the window
+      const driveSt = (driveCounts && inWin > 0) ? b.dPaid * b.m : 0;
+      const st = workSt + driveSt;
+      earned += st;
+      // The minimum is always paid; the checkbox only decides whether it counts toward the 14.
+      rows.push({b, worked, inWin, workSt, driveSt, st, minApplied, minTop, paidEnd, payHrs: worked + minTop});
+    });
+
+    // When was 14 reached? Walk blocks in time order; travel credit applied at block start.
+    let hitAt = null;
+    { let cum = 0;
+      [...rows].sort((a,b)=>a.b.s-b.b.s).forEach(r=>{
+        if(hitAt) return;
+        const s0 = Math.max(+r.b.s, +winStart), s1 = Math.min(+r.paidEnd, +S);
+        cum += r.driveSt;
+        if(cum >= THRESH - 1e-9){ hitAt = new Date(s0 > s1 ? +r.b.s : s0); return; }
+        if(s1 > s0){
+          const need = (THRESH - cum) / r.b.m * H;
+          if(s0 + need <= s1 + 1){ hitAt = new Date(s0 + need); return; }
+          cum += (s1 - s0)/H * r.b.m;
+        }
+      });
+    }
+
+    let lastEnd = null, workingThrough = false;
+    blocks.forEach(b=>{
+      if(b.s < S){
+        if(b.e >= S) workingThrough = true;
+        const end = b.e < S ? b.e : S;
+        if(!lastEnd || end > lastEnd) lastEnd = end;
+      }
+    });
+    const rest = workingThrough ? 0 : (lastEnd ? (S - lastEnd)/H : Infinity);
+    const restOK = rest >= REST;
+    const hit14 = earned >= THRESH - 1e-9;
+    const shiftPaid = paidHrs;
+    const prevPaid = hasPrev ? paidHrs : 0;
+    let otWorkSt = 0, otDriveSt = 0;
+    rows.forEach(r=>{ otWorkSt += r.payHrs * r.b.m; otDriveSt += r.b.dPaid * r.b.m; });
+    const otTotalSt = otWorkSt + otDriveSt;
+
+    // ---------- Pay extras: work periods, shift premiums (II.17-II.22), meals (II.70), upgrade (III.86) ----------
+    const srt = [...rows].sort((a,b)=>a.b.s-b.b.s);
+    const periods = heads.map(h => ({head:h, start: new Date(+h.s - h.dLead*H)}));
+    srt.forEach(r=>{
+      const b = r.b;
+      r.kind = b.kind;
+      r.per = b.kind === 'hold' ? 'shift' : heads.indexOf(b.head);
+      r.perStart = r.per === 'shift' ? P : periods[r.per].start;    // II.20: travel sets the start
+      r.prem = premAt(r.perStart);                                  // II.17 / II.18
+      r.premPay = r.prem * b.m * (r.worked + b.dPaid);              // II.19 OT factor, II.20 travel, II.21 worked hours only
+      r.mealsAuto = 0; r.mealWhy = []; r.mealAt = [];
+    });
+    // ---------- Meals (II.70; 1996 LOU) ----------
+    // Mealtimes run off the shift you worked: 2 hr after it ends, then 5.5 hr after that, then 6.5 hr after that
+    // (repeating every 6.5 hr after the third: our reading). Call-outs "use the foregoing rules", so any overtime that is
+    // underway at a mealtime earns that meal; being released on or before the mealtime doesn't. Separately, work that
+    // starts 1.5+ hr before the next shift and runs into it earns the early-start meal.
+    const spans = [];
+    { const hr = srt.filter(r => r.kind === 'hold');
+      if(hr.length) spans.push({s:+hr[0].b.s, e:Math.max(...hr.map(r=>+r.b.e)), rows:hr, kind:'hold'});   // meal breaks between working-late blocks don't end it
+      heads.forEach((h,hi) => { const pr = srt.filter(r => r.per === hi);
+        if(pr.length) spans.push({s:+pr[0].b.s, e:Math.max(...pr.map(r=>+r.b.e)), rows:pr, kind:h.kind, head:h}); }); }
+    const rowAt = (sp,t) => sp.rows.find(r => +r.b.s <= t && t < +r.b.e) || sp.rows.find(r => +r.b.e > t) || sp.rows[sp.rows.length-1];
+    const kindName = k => k === 'hold' ? 'working late' : k === 'call' ? 'on a call-out' : 'on pre-arranged overtime';
+    const earlyT = +S - MEAL_BEFORE*H;
+    let earlyGiven = false;
+    const mealSched = [];   // every mealtime of the night, earned or not, with the reason
+    spans.forEach(sp => {
+      if(earlyGiven || !(sp.e >= +S - TOL && sp.s <= earlyT + TOL)) return;
+      earlyGiven = true;
+      const at = sp.kind === 'hold' ? earlyT : sp.s, r = rowAt(sp, Math.min(at, sp.e - 1));
+      r.mealsAuto++; r.mealWhy.push(sp.kind === 'hold' ? 'worked into your next shift' : 'started '+fmtH((S - sp.s)/H)+' before your shift');
+      mealSched.push({t:new Date(at), early:true, earned:true, b:r.b.i,
+        how: sp.kind === 'hold' ? MEAL_BEFORE+' hr before your '+fmtT(S)+' shift' : 'your overtime started '+fmtH((S - sp.s)/H)+' before your '+fmtT(S)+' shift and ran into it',
+        res: 'Meal earned: work that starts '+MEAL_BEFORE+' hours or more before your shift and runs into it earns a meal.'});
+      r.mealAt.push({t:new Date(at), b:r.b.i, why: sp.kind === 'hold'
+        ? 'Early-start meal: you were still working '+MEAL_BEFORE+' hours before your '+fmtT(S)+' shift and worked into it.'
+        : 'Early-start meal: your '+(sp.kind === 'call' ? 'call-out' : 'pre-arranged work')+' started at '+fmtT(new Date(sp.s))+', '+fmtH((S - sp.s)/H)+' before your '+fmtT(S)+' shift (1.5 hours or more counts), and ran into the shift.'});
+    });
+    if(hasPrev){
+      let t = +PE + MEAL_AFTER*H, gap = MEAL_NEXT, n = 0;
+      while(t < +S && n < 12){
+        const covered = earlyGiven && t >= earlyT - TOL;
+        const sp = covered ? null : spans.find(x => x.s < t && t < x.e);
+        { const how = n === 0 ? MEAL_AFTER+' hr after your shift ended at '+fmtT(PE) : n === 1 ? MEAL_NEXT+' hr after the 1st mealtime' : MEAL_THEN+' hr after the '+(n===2?'2nd':'last')+' mealtime'+(n >= 3 ? ' (repeat: our reading)' : '');
+          let res;
+          if(covered) res = 'Counted as the early-start meal instead (not twice).';
+          else if(sp) res = 'Meal earned: you were '+kindName(sp.kind)+' at this time and weren\'t released before it.';
+          else {
+            const atEnd = spans.find(x => Math.abs(x.e - t) <= TOL);
+            const later = spans.filter(x => x.s >= t).sort((a,b)=>a.s-b.s)[0], earlier = spans.filter(x => x.e <= t).sort((a,b)=>b.e-a.e)[0];
+            res = 'No meal: ' + (atEnd ? 'you were released right at this mealtime (released on or before it = no meal).'
+              : !earlier && later ? 'your overtime hadn\'t started yet (it started at '+fmtT(new Date(later.s))+').'
+              : earlier && !later ? 'you\'d been released by then ('+fmtT(new Date(earlier.e))+').'
+              : earlier && later ? 'you weren\'t working at this time (released '+fmtT(new Date(earlier.e))+', back at '+fmtT(new Date(later.s))+').'
+              : 'no overtime at this time.');
+          }
+          mealSched.push({t:new Date(t), n, earned:!!sp, how, res, b: sp ? rowAt(sp,t).b.i : null});
+        }
+        if(sp){
+          const r = rowAt(sp, t), nth = ['first','second','third'][n] || 'next';
+          r.mealsAuto++; r.mealWhy.push((sp.kind === 'hold' ? 'worked past ' : 'working at the ')+fmtT(new Date(t))+(sp.kind === 'hold' ? '' : ' mealtime'));
+          const when = n === 0 ? MEAL_AFTER+' hours after your shift ended at '+fmtT(PE)
+                     : n === 1 ? MEAL_NEXT+' hours after the first mealtime' : MEAL_THEN+' hours after the last mealtime'+(n >= 3 ? ' (repeating every '+MEAL_THEN+' hr: our reading)' : '');
+          r.mealAt.push({t:new Date(t), b:r.b.i, why: sp.kind === 'hold'
+            ? 'You were still working late at '+fmtT(new Date(t))+', '+when+'.'
+            : 'You were '+kindName(sp.kind)+' at '+fmtT(new Date(t))+', the '+nth+' mealtime ('+when+'). Call-outs use the same mealtimes as working late (II.70); you get the meal because you weren\'t released before it.'});
+        }
+        t += gap*H; gap = MEAL_THEN; n++;
+      }
+    }
+    srt.forEach(r => r.mealAt.sort((a,b) => a.t - b.t));
+    srt.forEach(r=>{ if(!premInfo.some(x => x.i === r.b.i)) premInfo.push({i:r.b.i, prem:r.prem, perStart:r.perStart, kind:r.b.kind, mealAt:[], mealOv:r.b.mealOv}); });
+    srt.forEach(r=>{ const pi = premInfo.find(x => x.i === r.b.i); pi.mealAt.push(...r.mealAt); });
+    const mealAmtIn = parseFloat($('mealAmt').value);
+    const mealAmt = mealAmtIn >= 0 ? mealAmtIn : MEAL_AMT;
+    const posId = $('pos').value;
+    const upgAllowed = !posId || (POSITIONS.find(x=>x.id===posId)||{}).upg;
+    const upgMult = $('upgOT').value === 'mult';
+    const upgH = 0;   // the assistant upgrade is set per overtime block only; regular shifts don't get it here
+    let premOT = 0, upgOT = 0, mealOT = 0, mealCount = 0;
+    srt.forEach(r=>{
+      r.meals = r.b.mealOv !== null ? r.b.mealOv : r.mealsAuto;
+      r.mealPay = r.meals * mealAmt;
+      r.upgPay = (upgAllowed && r.b.asst ? UPG : 0) * r.worked * (upgMult ? r.b.m : 1);   // per block; worked hours only, not travel or the minimum
+      premOT += r.premPay; upgOT += r.upgPay; mealOT += r.mealPay; mealCount += r.meals;
+    });
+    const extrasOT = premOT + upgOT;
+    const prevPrem = hasPrev ? premAt(P) : 0;
+    const prevExtras = (prevPrem + upgH) * prevPaid;
+    const contRow = srt.find(r => r.b.s < S && r.b.e >= S);
+    const fPrem = (workingThrough && contRow) ? contRow.prem : premAt(S);   // II.18: a shift worked straight through continues that work period
+
+    const iv = blocks.map(b=>[+b.s,+b.e]).concat([[+S,+E]]).concat(hasPrev?[[+P,+PE]]:[]).sort((a,b)=>a[0]-b[0]);
+    let maxRun = 0, cur = null;
+    iv.forEach(x=>{
+      if(cur && x[0] - cur[1] < REST*H){ cur[1] = Math.max(cur[1], x[1]); } else { cur = [x[0],x[1]]; }
+      maxRun = Math.max(maxRun, (cur[1]-cur[0])/H);
+    });
+
+    let html = '';
+    if(errs.length) html += '<div class="card">' + errs.map(e=>'<p class="err">'+e+'</p>').join('') + '</div>';
+
+    // ---------- Banner ----------
+    let cls, big, why;
+    const restTxt = rest === Infinity ? 'no overtime before the shift' : fmtH(rest);
+    if($('fws').checked){
+      cls='na'; big='CHECK WITH A STEWARD';
+      why='Flexible Work Schedule employees fall under Section II.11, which this calculator doesn\'t cover.';
+    } else if(!hit14){
+      cls='no'; big='NO: does not qualify for the hog';
+      why='Only '+fmtH(earned)+' of straight-time pay at overtime rates in the '+LOOK+'-hour window. '+THRESH+' needed.';
+    } else if(restOK){
+      cls='no'; big='NO: does not qualify for the hog';
+      why='You had '+restTxt+' off before your regular start. '+REST+' or more hours off removes the hog.';
+    } else if($('crew').checked){
+      cls='no'; big='NO: does not qualify for the hog';
+      why='You met the '+THRESH+' hours with only '+fmtH(rest)+' rest, but a majority of the crew wishes to work, which removes the relief. See a steward about pay.';
+    } else {
+      cls='yes'; big='YES: qualifies for the hog';
+      why=fmtH(earned)+' of straight-time pay at overtime rates ('+THRESH+' needed) and only '+fmtH(rest)+' off before your regular start (under '+REST+').';
+    }
+    html += '<div class="banner '+cls+'"><div class="big">'+big+'</div><div class="why">'+why+'</div></div>';
+
+    // ---------- Meters + chart ----------
+    html += '<div class="card"><h2>Hog test</h2><div class="meters">';
+    const mMax = Math.max(THRESH+2, Math.ceil(earned+2));
+    html += '<div class="meter"><div class="lbl"><span>Straight-time pay earned in '+LOOK+'-hr window</span><b>'+num(earned)+' / '+THRESH+'</b></div>' +
+      '<div class="track"><div class="fill" style="width:'+Math.min(100,earned/mMax*100)+'%;background:'+(hit14?'var(--good)':'var(--ot)')+'"></div>' +
+      '<div class="cut" style="left:'+(THRESH/mMax*100)+'%"></div><div class="cutlbl" style="left:'+(THRESH/mMax*100)+'%">'+THRESH+'-hr hog line</div></div>' +
+      '<div class="sub2">'+(hit14?'Over the line. Test 1 passed.':'Short by '+fmtH(THRESH-earned)+'.')+'</div></div>';
+    const rMax = REST+3, rVal = rest===Infinity ? rMax : Math.min(rMax, rest);
+    html += '<div class="meter"><div class="lbl"><span>Rest before regular start</span><b>'+(rest===Infinity?'n/a':num(rest))+' / under '+REST+'</b></div>' +
+      '<div class="track"><div class="fill" style="width:'+(rVal/rMax*100)+'%;background:'+(restOK?'var(--bad)':'var(--good)')+'"></div>' +
+      '<div class="cut" style="left:'+(REST/rMax*100)+'%"></div><div class="cutlbl" style="left:'+(REST/rMax*100)+'%">'+REST+'-hr rest line</div></div>' +
+      '<div class="sub2">'+(restOK?REST+' hours or more off. Hog does not apply.':'Under '+REST+' hours. Test 2 passed.')+'</div></div>';
+    html += '</div>';
+
+    // Timeline chart
+    const t0 = Math.min(+winStart, ...blocks.map(b=>+b.s), ...(hasPrev?[+P]:[])) - 0.5*H;
+    const t1 = Math.max(+latestReport, +E, ...blocks.map(b=>+b.e)) + 0.5*H;
+    const span = t1 - t0;
+    const X = t => ((t - t0)/span*100);
+    const box = (a,b) => 'left:'+X(a)+'%;width:'+(Math.max(0,b-a)/span*100)+'%';
+    let c = '<div class="win" style="'+box(+winStart,+S)+'"></div>';
+    if(hasPrev) c += '<div class="bar prev" style="'+box(+P,+PE)+'">'+((PE-P)/span>0.08?'Shift worked':'')+'</div>';
+    rows.forEach(r=>{
+      if(r.minApplied) c += '<div class="otmin" style="'+box(+r.b.e,+r.paidEnd)+'"></div>';
+      const lbl = (r.b.e - r.b.s)/span > 0.06 ? r.b.i+' · '+num(r.worked)+'h @'+r.b.m+'×' : String(r.b.i);
+      c += '<div class="bar ot" style="'+box(+r.b.s,+r.b.e)+'">'+lbl+'</div>';
+    });
+    if(lastEnd && !workingThrough) c += '<div class="rest" style="'+box(+lastEnd,+S)+'"></div>';
+    c += '<div class="bar shift" style="'+box(+S,+E)+'">'+((E-S)/span>0.08?'Next shift':'')+'</div>';
+    const hasOT = blocks.length > 0;
+    const otStart = hasOT ? new Date(Math.min(...blocks.map(b=>+b.s))) : null;
+    const otEnd = hasOT ? new Date(Math.max(...blocks.map(b=>+b.e))) : null;
+    const markers = [
+      {t:otStart, n:'1', cls:'ot', txt:'Overtime starts', show:hasOT},
+      {t:otEnd, n:'2', cls:'ot', txt:'Overtime ends (released)', show:hasOT},
+      {t:S, n:'3', cls:'', txt:'Following regular shift starts', show:true},
+      {t:cutoff, n:'!', cls:'hog', txt:'Hog cutoff: still working after this time = less than '+REST+' hours of rest', show:true},
+    ];
+    // pins that would sit on top of each other are lifted to a second row
+    const placed = [];
+    [...markers].filter(m=>m.show).sort((a,b)=>a.t-b.t).forEach(m=>{
+      let lvl = 0; while(placed.some(q => q.lvl === lvl && Math.abs(X(+q.t) - X(+m.t)) < 6)) lvl++;
+      m.lvl = lvl; placed.push(m);
+    });
+    markers.forEach(m=>{ if(!m.show) return;
+      c += '<div class="vline '+m.cls+'" style="left:'+X(+m.t)+'%"></div><div class="pin '+m.cls+'" style="left:'+X(+m.t)+'%;top:'+(-24*m.lvl)+'px">'+m.n+'</div>';
+    });
+    // hour ticks every 2h (4h if span is long)
+    const step = (span/H > 20 ? 4 : 2) * H;
+    let tk = new Date(t0); tk.setMinutes(0,0,0); tk = new Date(+tk + H);
+    while(+tk % step && +tk < t1) tk = new Date(+tk + H);
+    for(let t=+tk; t<t1; t+=step){
+      const d = new Date(t);
+      c += '<div class="tickline" style="left:'+X(t)+'%"></div><div class="tick" style="left:'+X(t)+'%">'+d.toLocaleTimeString(undefined,{hour:'numeric'})+'</div>';
+    }
+    html += '<div class="chart">'+c+'</div>';
+    html += '<div class="keys">' + markers.filter(m=>m.show).map(m=>
+      '<div class="k"><span class="dot '+m.cls+'">'+m.n+'</span><span><b>'+fmt(m.t)+'</b> · '+m.txt+'</span></div>').join('') + '</div>';
+    html += '<div class="legend"><span style="--c:var(--win)">'+LOOK+'-hr window</span><span style="--c:var(--ot)">Overtime (block # · hours @ rate)</span><span style="--c:repeating-linear-gradient(45deg,var(--ot) 0 3px,transparent 3px 6px)">Call-out minimum top-up</span><span style="--c:var(--rest)">Rest before next shift</span><span style="--c:var(--shift)">Regular shifts (lighter = shift worked)</span></div>';
+    html += '</div>';
+
+    // ---------- Meals chart (II.70): when each meal was earned, and why ----------
+    {
+      const meals = [];
+      srt.forEach(r => { if(r.b.mealOv === null) r.mealAt.forEach(m => meals.push(m)); });
+      meals.sort((a,b) => a.t - b.t);
+      const ovr = srt.filter(r => r.b.mealOv !== null && !(r.b.part && r.b.part.indexOf('after') === 0));
+      let mc = '';
+      if(hasPrev) mc += '<div class="bar prev" style="'+box(+P,+PE)+'">'+((PE-P)/span>0.08?'Shift worked':'')+'</div>';
+      rows.forEach(r=>{ mc += '<div class="bar ot" style="'+box(+r.b.s,+r.b.e)+';opacity:.55">'+((r.b.e - r.b.s)/span > 0.05 ? r.b.i : '')+'</div>'; });
+      mc += '<div class="bar shift" style="'+box(+S,+E)+'">'+((E-S)/span>0.08?'Next shift':'')+'</div>';
+      const sched = mealSched.filter(m => +m.t >= t0 && +m.t <= t1).sort((a,b) => a.t - b.t);
+      const mplaced = [];
+      sched.forEach((m,k)=>{
+        let lvl = 0; while(mplaced.some(q => q.lvl === lvl && Math.abs(X(+q.t) - X(+m.t)) < 6)) lvl++;
+        m.lvl = lvl; m.k = k+1; mplaced.push(m);
+        mc += '<div class="vline '+(m.earned?'meal':'dash')+'" style="left:'+X(+m.t)+'%'+(m.earned?'':';opacity:.5')+'"></div><div class="pin '+(m.earned?'meal':'')+'" style="left:'+X(+m.t)+'%;top:'+(-24*lvl)+'px'+(m.earned?'':';opacity:.45')+'">'+m.k+'</div>';
+      });
+      let tk2 = new Date(t0); tk2.setMinutes(0,0,0); tk2 = new Date(+tk2 + H);
+      while(+tk2 % step && +tk2 < t1) tk2 = new Date(+tk2 + H);
+      for(let t=+tk2; t<t1; t+=step){
+        mc += '<div class="tickline" style="left:'+X(t)+'%"></div><div class="tick" style="left:'+X(t)+'%">'+new Date(t).toLocaleTimeString(undefined,{hour:'numeric'})+'</div>';
+      }
+      const nEarned = sched.filter(m => m.earned).length;
+      let mh = '<div class="card"><h2>Meals earned (II.70): '+nEarned+'</h2>';
+      mh += '<p class="note" style="margin-top:0">Mealtimes are set by when your shift ended ('+(hasPrev ? fmtT(PE) : 'enter your shift')+'): '+MEAL_AFTER+' hr after it, then '+MEAL_NEXT+' hr later, then '+MEAL_THEN+' hr later. You earn a meal for each mealtime you\'re still working at; released on or before it, no meal. Starting '+MEAL_BEFORE+'+ hr before your next shift and working into it also earns one.</p>';
+      mh += '<div class="chart">'+mc+'</div>';
+      if(sched.length){
+        mh += '<div class="keys" style="grid-template-columns:1fr">' + sched.map(m =>
+          '<div class="k"><span class="dot '+(m.earned?'meal':'')+'" style="'+(m.earned?'':'opacity:.45')+'">'+m.k+'</span><span><b>'+(m.early ? 'Early-start meal' : ['1st','2nd','3rd'][m.n] ? ['1st','2nd','3rd'][m.n]+' mealtime' : (m.n+1)+'th mealtime')+' · '+fmt(m.t)+'</b>'+(m.b ? ' (block '+m.b+')' : '')+
+          '<br><span class="note">'+m.how.charAt(0).toUpperCase()+m.how.slice(1)+'.</span><br><span style="color:'+(m.earned?'var(--good)':'var(--muted)')+';font-weight:'+(m.earned?700:400)+'">'+m.res+'</span></span></div>').join('') + '</div>';
+      } else {
+        mh += '<p class="note">Enter your shift and overtime to see your mealtimes.</p>';
+      }
+      if(ovr.length) mh += '<p class="note">You entered your own meal count on block'+(ovr.length>1?'s ':' ')+ovr.map(r=>r.b.i+' ('+r.b.mealOv+')').join(', ')+'; those are paid instead of the automatic count.</p>';
+      if(heads.some(h => h.preAsCall && h.intoShift)) mh += '<p class="note"><b>Also check:</b> the 1996 LOU says that when pre-arranged work is paid with travel time, the Company provides <b>all</b> meals, which may include your mid-shift meal on the shift it ran into. It isn\'t added automatically; add it in "Meals on this block" if you worked the shift and were paid for it.</p>';
+      mh += '<div class="legend"><span style="--c:var(--good)">Meal earned</span><span style="--c:var(--rest)">Mealtime, no meal</span><span style="--c:var(--ot)">Overtime (block #)</span><span style="--c:var(--shift)">Regular shifts</span></div></div>';
+      html += mh;
+    }
+
+    // ---------- Options ----------
+    if(cls === 'yes'){
+      const reqPay = shiftPaid*REQMULT + REQBONUS;
+      const reportAt = new Date(+lastEnd + REST*H);
+      const reportOK = reportAt <= latestReport;
+      const opt = (on, head, txt, hrs) =>
+        '<div class="opt'+(on?'':' off')+'"><b>'+head+'</b>'+txt+
+        (hrs!=null ? '<div>Pay for the regular shift: <b>'+fmtH(hrs)+' straight-time equivalent</b>'+'</div>' : '')+'</div>';
+      let o = '<div class="card"><h2>Your options under II.45</h2>';
+      o += opt(true,'A. Take the hog (don\'t work the shift)','You\'re relieved from duty for the regular shift and receive '+RELIEF+' hours of straight-time pay.',RELIEF);
+      o += opt(reportOK,'B. Take your '+REST+'-hour rest, then report',
+        reportOK ? 'Your '+REST+'-hour rest ends <b>'+fmt(reportAt)+'</b>, within '+REPORT+' hours of your start. Report then and finish the shift at straight time. The hours your rest overlaps the shift are also paid at straight time, provided you report and finish.'
+                 : 'Not available. Your '+REST+'-hour rest would end '+fmt(reportAt)+', which is more than '+REPORT+' hours into your shift.',
+        reportOK ? shiftPaid : null);
+      o += opt(true,'C. Required to work the shift anyway','If you\'re required to work the regular shift, it\'s paid at double time, plus an extra '+REQBONUS+' hours of straight-time pay.',reqPay);
+      if($('vac').checked) o += '<p class="note">Your regular shift was a scheduled vacation day. If relieved under the 14 Hour Rule, you can reschedule that vacation day to a later date before November 1.</p>';
+      o += '</div>';
+      html += o;
+    }
+
+    // ---------- Hog trade-off + pay estimate ----------
+    {
+      const eligible = cls === 'yes';
+      const reportAt2 = lastEnd ? new Date(+lastEnd + REST*H) : null;
+      const reportOK2 = !!reportAt2 && reportAt2 <= latestReport;
+      const disc = '<p class="note" style="margin-bottom:0"><b>Estimates only: pre-tax and excluding benefits and deductions.</b> Not a paycheck calculation. Confirm with payroll or a steward.</p>';
+
+      if(eligible){
+        const lost = Math.max(0, shiftPaid - RELIEF);
+        const kept = otTotalSt - lost;
+        let t = '<div class="card"><h2>Hog trade-off: overtime you keep</h2>';
+        t += '<div class="tw"><table><tr><th></th><th class="n">Straight time</th><th class="n">Double time</th></tr>';
+        t += '<tr><td>Total overtime earned (work + travel)</td><td class="n">'+num(otTotalSt)+' hr</td><td class="n">'+num(otTotalSt/2)+' hr</td></tr>';
+        t += '<tr><td>Lost by taking the hog (paid '+RELIEF+' hr instead of '+num(shiftPaid)+' hr)</td><td class="n">−'+num(lost)+' hr</td><td class="n">−'+num(lost/2)+' hr</td></tr>';
+        t += '<tr><th>Overtime you keep</th><th class="n">'+num(kept)+' hr</th><th class="n">'+num(kept/2)+' hr</th></tr>';
+        t += '</table></div>';
+        t += '<p class="note">Taking the hog costs you '+num(lost)+' straight-time hours ('+num(lost/2)+' double-time hours) of regular pay on the following shift. You keep the other '+num(kept)+' straight-time hours of overtime value, plus a day off.</p>';
+        t += '</div>';
+        html += t;
+      }
+
+      // ---------- Money: base pay in straight-time hours, plus dollar extras ----------
+      const ded = Math.min(100, Math.max(0, parseFloat($('deduct').value) || 0));
+      const net = x => x * (1 - ded/100);
+      const amt = h => hasRate ? money(h*rate) : num(h)+' hr';
+      const tot = (h, d) => hasRate ? money(h*rate + d) : num(h)+' hr'+(d > 0.004 ? ' + '+money(d) : '');
+      const rateTxt = m => hasRate ? money(rate*m)+'/hr ('+m+'× '+money(rate)+')' : m+'× rate';
+      const tierTxt = p => p === PREM.day ? 'none' : premName(p)+'<br>'+money(p)+'/hr';
+      const reportHrsB = reportOK2 ? Math.max(0, shiftPaid - Math.max(0, (reportAt2 - S)/H)) : 0;
+      const fNormX = (fPrem + upgH) * shiftPaid;
+      const cols = eligible
+        ? [{h:'A. Take the hog', f:RELIEF, x:0, on:true},
+           {h:'B. Rest, then report', f:shiftPaid, x: reportOK2 ? (premAt(reportAt2) + upgH) * reportHrsB : 0, on:reportOK2},
+           {h:'C. Required to work', f:shiftPaid*REQMULT+REQBONUS, x: fPrem*REQMULT*shiftPaid + upgH*(upgMult?REQMULT:1)*shiftPaid, on:true}]
+        : [{h:'Work following shift as normal', f:shiftPaid, x:fNormX, on:true}];
+
+      let e = '<div class="card"><h2>Overtime pay estimate</h2>';
+      if(!hasRate) e += '<p class="alert">Pick your position or enter your straight-time hourly rate above to see dollar amounts. Until then, base pay shows as straight-time hours.</p>';
+      e += '<div class="extras"><span>Shift premiums: <b data-t="prem">'+money(premOT)+'</b>'+(premOT > 0 ? ' <span class="note">('+[...new Set(srt.filter(r=>r.premPay>0).map(r=>premName(r.prem).toLowerCase()))].join(' + ')+')</span>' : '')+'</span><span>Upgrade: <b data-t="upg">'+money(upgOT)+'</b></span><span>Meals: <b data-t="meals">'+mealCount+' × '+money(mealAmt)+' = '+money(mealOT)+'</b></span><span>Travel: <b data-t="travel">'+num(rows.reduce((a,r)=>a+r.b.dPaid,0))+' hr</b></span></div>';
+      e += '<div class="tw"><table>';
+      srt.forEach(r=>{
+        e += '<tr><td>OT block '+r.b.i+': '+num(r.payHrs)+' hr × '+rateTxt(r.b.m)+(r.b.part ? ' <span class="note">('+r.b.part+')</span>' : '')+(r.minTop > 0 ?' <span class="note">(includes '+num(r.minTop)+' hr to reach the call-out minimum)</span>':'')+'</td><td class="n">'+amt(r.payHrs*r.b.m)+'</td></tr>';
+        if(r.b.dPaid > 0) e += '<tr><td class="ind">Travel time: '+num(r.b.dPaid)+' hr × '+rateTxt(r.b.m)+'</td><td class="n">'+amt(r.b.dPaid*r.b.m)+'</td></tr>';
+        if(r.premPay > 0) e += '<tr><td class="ind"><b>'+premName(r.prem)+'</b> <span class="note">(work period started '+fmt(r.perStart)+', '+premWhen(r.prem)+'; II.17)</span><br>'+money(r.prem)+'/hr × '+r.b.m+' on '+num(r.worked + r.b.dPaid)+' hr worked'+(r.b.dPaid>0?' + travel':'')+'</td><td class="n">'+money(r.premPay)+'</td></tr>';
+        if(r.upgPay > 0) e += '<tr><td class="ind">Upgrade: '+money(UPG)+'/hr'+(upgMult?' × '+r.b.m:'')+' on '+num(r.worked)+' hr worked</td><td class="n">'+money(r.upgPay)+'</td></tr>';
+        if(r.meals > 0) e += '<tr><td class="ind">Meals: '+r.meals+' × '+money(mealAmt)+'</td><td class="n">'+money(r.mealPay)+'</td></tr>';
+      });
+      e += '<tr><th>Total overtime pay<div class="note" style="font-weight:400">includes '+money(premOT)+' shift premium, '+money(upgOT)+' assistant upgrade and '+money(mealOT)+' for '+mealCount+' meal'+(mealCount===1?'':'s')+'</div></th><th class="n">'+tot(otTotalSt, extrasOT + mealOT)+'</th></tr>';
+      let bottomH = otTotalSt, bottomD = extrasOT + mealOT;
+      if(eligible){
+        const lost = Math.max(0, shiftPaid - RELIEF);
+        e += '<tr><td>Minus following-day pay not worked if you take the hog: '+num(lost)+' regular hr × '+(hasRate?money(rate):'1×')+
+             ' <span class="note">(same as '+num(lost/2)+' double-time hr'+(hasRate?' × '+money(rate*2):'')+')</span>'+(fNormX>0?' plus '+money(fNormX)+' in premium/upgrade for that shift':'')+'</td><td class="n">−'+tot(lost, fNormX)+'</td></tr>';
+        bottomH = otTotalSt - lost; bottomD = extrasOT + mealOT - fNormX;
+        e += '<tr><th>Overtime you keep after taking the hog</th><th class="n">'+tot(bottomH, bottomD)+'</th></tr>';
+      }
+      if(ded > 0 && hasRate){
+        const taxable = bottomH*rate + bottomD - mealOT;
+        e += '<tr><td>Minus '+num(ded)+'% for taxes &amp; benefits <span class="note">(meals not included)</span></td><td class="n">−'+money(taxable*ded/100)+'</td></tr>';
+        e += '<tr><th>Estimated take-home from overtime</th><th class="n">'+money(net(taxable) + mealOT)+'</th></tr>';
+      }
+      e += '</table></div>';
+      if(eligible) e += '<p class="note">With the hog you also get '+RELIEF+' hr of straight-time pay for the following shift and the day off. That\'s included in the comparison below.</p>';
+      e += '</div>';
+
+      // How the extras were figured
+      const kindTxt = {hold:'Working late (continues your shift)', call:'Call-out', preNo:'Pre-arranged, ran into your shift', pre:'Pre-arranged, not next to your shift'};
+      let x = '<div class="card"><h2>How travel, premiums and meals were figured</h2><div class="tw"><table class="xt"><tr><th>Block</th><th>Work period started</th><th class="n">Travel</th><th class="n">Premium</th><th class="n">Meals</th></tr>';
+      if(hasPrev) x += '<tr><td><b>Shift worked</b></td><td>'+fmt(P)+'</td><td class="n">–</td><td class="n">'+tierTxt(prevPrem)+'</td><td class="n">own</td></tr>';
+      srt.forEach(r=>{
+        const b = r.b;
+        const kt = b.kind === 'call' && b.head && b.head.preAsCall ? 'Pre-arranged, paid like a call-out' : (b.kind === 'call' && b.home ? 'Call-out' : kindTxt[b.kind]);
+        const mw = b.mealOv !== null ? 'entered by you' : (r.mealWhy.length ? r.mealWhy.join('; ') : (r.kind==='hold' ? 'under '+MEAL_AFTER+' hr past your shift' : 'no mealtime during this block'));
+        x += '<tr><td><b>Block '+b.i+'</b><div class="note">'+kt+(b.head && b.head.noMin && b === b.head ? '; within 2 hr of the last call-out, no new minimum (II.40)' : '')+'</div></td><td>'+fmt(r.perStart)+(r.per!=='shift' && b.dLead>0 && b === b.head ? '<div class="note">includes ½ hr travel (II.20)</div>':'')+'</td><td class="n">'+num(b.dPaid)+' hr<div class="note">'+b.dWhy+'</div></td><td class="n">'+tierTxt(r.prem)+'</td><td class="n">'+r.meals+'<div class="note">'+mw+'</div></td></tr>';
+      });
+      x += '<tr><td><b>Following shift</b>'+(workingThrough?'<div class="note">worked straight through from overtime</div>':'')+'</td><td>'+(workingThrough && contRow ? fmt(contRow.perStart) : fmt(S))+'</td><td class="n">–</td><td class="n">'+tierTxt(fPrem)+'</td><td class="n">own</td></tr>';
+      x += '</table></div>';
+      x += '<p class="note">Travel: call-outs are paid from ½ hr before you arrive to ½ hr after you\'re released; the ½ hr after is dropped if the call-out runs into your shift (II.41). Pre-arranged work that runs into your shift gets no travel (II.39).</p>';
+      x += '<p class="note">Premiums: none for work periods starting 4:00 a.m.–noon, '+money(PREM.swing)+'/hr starting noon–8:00 p.m., '+money(PREM.night)+'/hr starting 8:00 p.m.–4:00 a.m. (II.17). Holdovers keep the premium of the shift they continue (II.18). On overtime the premium is multiplied by the overtime rate (II.19). Travel time gets the premium and counts toward the start time (II.20). Not paid on the call-out minimum top-up or the hog\'s '+RELIEF+' relief hours (II.21).</p>';
+      x += '<p class="note">Meals: mealtimes are '+MEAL_AFTER+' hr after your shift ends, then '+MEAL_NEXT+' hr later, then every '+MEAL_THEN+' hr. Any overtime (working late, call-out or pre-arranged) that is underway at a mealtime earns the meal; released on or before it, no meal. Work that starts '+MEAL_BEFORE+'+ hr before your next shift and runs into it earns the early-start meal (II.70).</p>';
+      x += '<p class="note" style="margin-bottom:0">Shift premiums, meals and the upgrade are added to your pay but don\'t count toward the '+THRESH+' hours (our reading; needs a steward).</p></div>';
+
+      // Comparison of options (full picture)
+      e += '<div class="card"><h2>Compare options: total pay</h2>';
+      e += '<div class="tw"><table><tr><th></th>'+cols.map(c=>'<th class="n"'+(c.on?'':' style="opacity:.5"')+'>'+c.h+(c.on?'':'<br><span class="note">not available</span>')+'</th>').join('')+'</tr>';
+      const cell = (txt,on) => '<td class="n"'+(on?'':' style="opacity:.5"')+'>'+txt+'</td>';
+      e += '<tr><td>Regular shift worked ('+num(prevPaid)+' hr)</td>'+cols.map(c=>cell(tot(prevPaid, prevExtras),c.on)).join('')+'</tr>';
+      e += '<tr><td>Overtime + travel</td>'+cols.map(c=>cell(amt(otTotalSt),c.on)).join('')+'</tr>';
+      e += '<tr><td>Overtime shift premiums</td>'+cols.map(c=>cell(money(premOT),c.on)).join('')+'</tr>';
+      e += '<tr><td>Overtime assistant upgrade</td>'+cols.map(c=>cell(money(upgOT),c.on)).join('')+'</tr>';
+      e += '<tr><td>Meals ('+mealCount+' × '+money(mealAmt)+')</td>'+cols.map(c=>cell(money(mealOT),c.on)).join('')+'</tr>';
+      e += '<tr><td>Following shift</td>'+cols.map(c=>cell(tot(c.f, c.x),c.on)).join('')+'</tr>';
+      // Hours and dollars on separate lines: without a rate, the total is in straight-time hours and the premiums are dollars
+      const dim = c => c.on ? '' : ' style="opacity:.5"';
+      const xTot = c => prevExtras + extrasOT + mealOT + c.x;
+      e += '<tr><th>Total (gross)'+(hasRate?'':'<div class="note" style="font-weight:400">straight-time hours</div>')+'</th>'+cols.map(c=>'<th class="n"'+dim(c)+'>'+(hasRate ? money((prevPaid+otTotalSt+c.f)*rate + xTot(c)) : num(prevPaid+otTotalSt+c.f)+' hr')+'</th>').join('')+'</tr>';
+      e += '<tr><th>Total premiums<div class="note" style="font-weight:400">shift premiums, assistant upgrade and meals'+(hasRate?' (included in the total above)':'')+'</div></th>'+cols.map(c=>'<th class="n"'+dim(c)+'>'+money(xTot(c))+'</th>').join('')+'</tr>';
+      if(ded > 0 && hasRate) e += '<tr><th>After '+num(ded)+'% taxes &amp; benefits</th>'+cols.map(c=>'<th class="n"'+(c.on?'':' style="opacity:.5"')+'>'+money(net((prevPaid+otTotalSt+c.f)*rate + prevExtras+extrasOT+c.x) + mealOT)+'</th>').join('')+'</tr>';
+      e += '</table></div>';
+      e += (ded > 0 && hasRate)
+        ? '<p class="note" style="margin-bottom:0"><b>Estimates only.</b> Gross figures are pre-tax. The after-deductions line uses the '+num(ded)+'% you entered and is a rough estimate, not a paycheck calculation. Confirm with payroll or a steward.</p>'
+        : disc;
+      e += '</div>';
+      mhtml += e + x;
+    }
+
+    if(maxRun > MAXRUN) html += '<div class="card"><p class="alert">Warning: about '+fmtH(maxRun)+' of work without a '+REST+'-hour rest. II.45 says employees should not work more than '+MAXRUN+' continuous hours without a five-hour rest period.</p></div>';
+
+    // ---------- Breakdown ----------
+    html += '<div class="card"><h2>How it was figured</h2>';
+    html += '<p class="note" style="margin-top:0">'+LOOK+'-hour window: <b>'+fmt(winStart)+'</b> to <b>'+fmt(S)+'</b></p>';
+    if(rows.length){
+      html += '<div class="tw"><table><tr><th>Block</th><th class="n">Work hrs in window</th><th class="n">Rate</th><th class="n">Work credit</th><th class="n">Travel credit</th><th class="n">Total</th></tr>';
+      rows.forEach(r=>{
+        const dNote = r.b.dPaid > 0 ? 'Travel '+fmtH(r.b.dPaid)+': '+r.b.dWhy+(driveCounts?'':' (not counted)') : (r.b.dWhy && r.b.kind !== 'hold' ? 'Travel: '+r.b.dWhy : '');
+        html += '<tr><td>'+r.b.i+'<div class="note">'+(r.b.part ? r.b.part+'<br>' : '')+fmt(r.b.s)+' → '+fmt(r.b.e)+(r.minApplied?'<br>+'+fmtH(r.minTop)+' to reach the call-out minimum':'')+(dNote?'<br>'+dNote:'')+'</div></td><td class="n">'+num(r.inWin)+'</td><td class="n">'+r.b.m+'×</td><td class="n">'+num(r.workSt)+'</td><td class="n">'+num(r.driveSt)+'</td><td class="n">'+num(r.st)+'</td></tr>';
+      });
+      html += '<tr><th colspan="5">Total straight-time pay at overtime rates (need '+THRESH+')</th><th class="n">'+num(earned)+'</th></tr></table></div>';
+    } else html += '<p class="note">No overtime blocks entered.</p>';
+    // II.36: a holdover is 1.5x for the first 3 hours, then 2x
+    if(srt.some(r => r.kind === 'hold' && r.b.rateOff))
+      html += '<p class="alert">You set a working-late rate yourself that doesn\'t match II.36 (time and a half for the first '+HOLD_15+' hours worked after your shift, then double time). Set "Rate paid" to Automatic unless you were really paid that way.</p>';
+    html += '<p>Rest before regular start: <b>'+restTxt+'</b> · Regular shift paid hours: <b>'+fmtH(shiftPaid)+'</b></p></div>';
+
+    return {ok: errs.length === 0, errs, bad, html, mhtml, travel, premInfo};
+  }
+
+  // ---------- Defaults and labels from the rule table ----------
+  $('paidHrs').value = RULE('paidHrs').value;
+  $('minCounts').checked = !!RULE('minCounts').value;
+  $('driveCounts').checked = !!RULE('driveCounts').value;
+  $('early').value = String(EARLY_DEFAULT);
+  $('mealAmt').value = MEAL_AMT.toFixed(2);
+  $('pos').innerHTML += POSITIONS.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');
+  let lastAutoRate = null;
+  function posChanged(){
+    const x = POSITIONS.find(p=>p.id===$('pos').value);
+    if(x){
+      const d = parse($('ps').value) || new Date();
+      const i = wageIdx(d), v = payRate(x, i);
+      if($('rate').value === '' || $('rate').value === lastAutoRate || document.activeElement === $('pos')) $('rate').value = String(v);
+      lastAutoRate = String(v);
+      const early = d < new Date(WAGE_DATES[0]+'T00:00');
+      $('rateNote').textContent = 'Exhibit A rate from '+shortDate(WAGE_DATES[i])+(early?' (work before 9/1/25 used older rates)':'')+' (book $'+x.book[i].toFixed(2)+'; stubs show a third decimal). Check it against your stub.';
+    } else $('rateNote').textContent = 'Check the REGULAR rate on your pay stub.';
+    syncAsst();
+  }
+  // Assistant upgrade: checked per overtime block (step 2), and for the regular shifts in Money earned.
+  let upgTouched = false, nagOff = false, nagNo = false;
+  try{ nagOff = localStorage.getItem('hogAsstNagOff') === '1'; }catch(e){}
+  function syncAsst(){
+    const x = POSITIONS.find(p=>p.id===$('pos').value), ok = !x || x.upg;
+    const bas = [...blocksEl.querySelectorAll('.ba')];
+    bas.forEach(cb => { cb.disabled = !ok; if(!ok) cb.checked = false; cb.closest('.baWrap').style.opacity = ok ? '' : '.5'; });
+    const on = bas.map((cb,k) => cb.checked ? k+1 : 0).filter(Boolean);
+    $('upg').checked = ok && on.length > 0;            // kept for older links; no longer shown
+    $('upgWrap').classList.add('hidden');
+    $('upgOTWrap').classList.toggle('hidden', !on.length);
+    $('asstSum').innerHTML = '';
+    // Only ask when no overtime block has the assistant box checked
+    $('asstNag').classList.toggle('hidden', !ok || on.length > 0 || nagOff || nagNo);
+  }
+  $('nagYes').onclick = () => {
+    blocksEl.querySelectorAll('.ba').forEach(cb => cb.checked = true);
+    if(!upgTouched) $('upg').checked = true;
+    syncAsst(); calc();
+    const r = compute(); if(r.ok){ $('out').innerHTML = r.html; shown = true; $('moneyCard').classList.remove('hidden'); $('money').innerHTML = r.mhtml; mshown = true; }
+  };
+  $('nagNo').onclick = () => { nagNo = true; syncAsst(); };
+  $('nagOff').onclick = () => { nagOff = true; try{ localStorage.setItem('hogAsstNagOff','1'); }catch(e){} syncAsst(); };
+  $('upg').addEventListener('change', () => { upgTouched = true; });
+  $('pos').addEventListener('change', posChanged);
+  $('rate').addEventListener('input', ()=>{ lastAutoRate = null; });
+  $('upg').addEventListener('change', posChanged);
+  posChanged();
+  document.querySelectorAll('[data-r]').forEach(el => { const v = RULE(el.dataset.r).value; el.textContent = typeof v === 'number' && el.dataset.r === 'upg' ? v.toFixed(2) : v; });
+
+  // ---------- Rates & Definitions tab ----------
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const BADGE = {confirmed:'Confirmed', assumed:'Needs a steward', missing:'Not yet added'};
+  function renderRef(){
+    const groups = [];
+    RULES.forEach(r => { let g = groups.find(x => x.name === r.group); if(!g){ g = {name:r.group, rows:[]}; groups.push(g); } g.rows.push(r); });
+    let h = '';
+    groups.forEach(g => {
+      h += '<div class="rgroup"><h3>'+esc(g.name)+'</h3><div class="tw"><table>';
+      g.rows.forEach(r => {
+        const hasVal = r.show != null || (r.value != null && typeof r.value !== 'object');
+        const big = r.show != null ? r.show : (r.value != null ? r.value : 'Not set');
+        h += '<tr class="rrow '+r.status+'"><td><div class="nm">'+esc(r.name)+'</div>' +
+             (r.note ? '<div class="note">'+esc(r.note)+'</div>' : '') +
+             '<div class="meta"><span>Source: '+esc(r.src)+'</span><span class="badge '+r.status+'">'+BADGE[r.status]+'</span></div></td>' +
+             '<td class="val'+(hasVal?'':' none')+'">'+esc(big)+(r.unit ? '<small>'+esc(r.unit)+'</small>' : '')+'</td></tr>';
+      });
+      h += '</table></div></div>';
+    });
+    $('refRules').innerHTML = h + '<p class="empty hidden">No rates or rules match your search.</p>';
+
+    let d = '<div class="tw"><table>';
+    DEFS.forEach(x => {
+      d += '<tr class="rrow"><td><div class="nm">'+esc(x.term)+'</div><div class="note">'+esc(x.def)+'</div>' +
+           (x.src ? '<div class="meta"><span>Source: '+esc(x.src)+'</span></div>' : '') + '</td></tr>';
+    });
+    $('refDefs').innerHTML = d + '</table></div><p class="empty hidden">No definitions match your search.</p>';
+  }
+  function filterRef(){
+    const q = $('refQ').value.trim().toLowerCase();
+    ['refRules','refDefs'].forEach(id => {
+      const box = $(id); let any = false;
+      box.querySelectorAll('tr.rrow').forEach(tr => {
+        const hit = !q || tr.textContent.toLowerCase().includes(q);
+        tr.classList.toggle('hidden', !hit); if(hit) any = true;
+      });
+      box.querySelectorAll('.rgroup').forEach(g => g.classList.toggle('hidden', !g.querySelector('tr.rrow:not(.hidden)')));
+      box.querySelector('.empty').classList.toggle('hidden', any);
+    });
+  }
+  renderRef();
+  $('refQ').addEventListener('input', filterRef);
+
+  function showTab(which, push){
+    const ref = which === 'ref';
+    $('tabCalc').classList.toggle('hidden', ref);
+    $('tabRef').classList.toggle('hidden', !ref);
+    $('tabBtnCalc').setAttribute('aria-selected', String(!ref));
+    $('tabBtnRef').setAttribute('aria-selected', String(ref));
+    if(push){ try{ history.replaceState(null, '', ref ? '#rates' : location.pathname + location.search); }catch(e){} window.scrollTo(0,0); }
+  }
+  $('tabBtnCalc').onclick = () => showTab('calc', true);
+  $('tabBtnRef').onclick = () => showTab('ref', true);
+  document.querySelectorAll('[data-goto="ref"]').forEach(b => b.onclick = () => showTab('ref', true));
+  try{ if(location.hash === '#rates') showTab('ref', false); }catch(e){}
+
+  addBlock(null, null, 'auto', 'hold');
+
+  // Auto-fill the following shift (+24 hrs) until the user edits it themselves
+  // Following shift = same hours as the regular shift, the next day (or the next workday the member picks)
+  function autoNext(){
+    const P = parse($('ps').value), PE = parse($('pe').value);
+    if(!P || !PE || PE <= P){ $('rs').value = ''; $('re').value = ''; return; }
+    let S = new Date(+P + 24*H);
+    const nd = $('nextDay').value;
+    if(nd){ const [y,m,d] = nd.split('-').map(Number); S = new Date(P); S.setFullYear(y, m-1, d); }
+    $('rs').value = toLocalInput(S); $('re').value = toLocalInput(new Date(+S + (PE - P)));
+  }
+  ['ps','pe'].forEach(id=> enhance($(id)));
+  { const t = new Date(), p2 = n => String(n).padStart(2,'0');
+    const today = t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());
+    $('ps')._setDate(today); $('pe')._setDate(today); }
+  syncAllBlocks();
+  ['ps','pe'].forEach(id=>{ $(id).addEventListener('input', ()=>{autoNext();syncAllBlocks();calc();}); $(id).addEventListener('change', ()=>{autoNext();calc();}); });
+  $('ps').addEventListener('input', ()=>{ if($('pos').value) posChanged(); });
+  let nextOpen = false;
+  function showNextState(){
+    const nd = $('nextDay').value;
+    $('nextState').innerHTML = nd
+      ? 'Same hours as your regular shift, on the workday you picked. <button type="button" class="linkbtn" id="nextReset">Use the next day instead</button>'
+      : 'Same hours as your regular shift, the next day. <button type="button" class="linkbtn" id="nextChg">Next workday isn\'t tomorrow?</button> <span class="note">(for example, after a day off)</span>';
+    $('nextEdit').classList.toggle('hidden', !nd && !nextOpen);
+    const a = $('nextReset'); if(a) a.onclick = () => { $('nextDay').value = ''; nextOpen = false; autoNext(); showNextState(); calc(); };
+    const c = $('nextChg'); if(c) c.onclick = () => { nextOpen = true; showNextState(); };
+  }
+  ['input','change'].forEach(ev => $('nextDay').addEventListener(ev, () => { autoNext(); showNextState(); calc(); }));
+  autoNext(); showNextState();
+
+  ['rs','re','paidHrs','early','driveCounts','crew','vac','fws','minCounts'].forEach(id=>{
+    $(id).addEventListener('input', calc); $(id).addEventListener('change', calc);
+  });
+  $('addBlock').onclick = () => { addBlock(null,null,'auto','call'); calc(); };
+
+  $('calcBtn').onclick = () => {
+    const r = tryCalc(); if(!r) return;
+    tried = false; $('missing').innerHTML = '';
+    $('out').innerHTML = r.html; shown = true;
+    $('moneyCard').classList.remove('hidden');
+    $('money').innerHTML = ''; mshown = false;
+    $('out').scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  $('moneyBtn').onclick = () => {
+    const r = tryCalc(); if(!r) return;
+    $('money').innerHTML = r.mhtml; mshown = true;
+    $('money').scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  ['rate','deduct','mealAmt','pos','upg','upgOT'].forEach(id=> ['input','change'].forEach(ev=> $(id).addEventListener(ev, () => { if(mshown){ const r = compute(); if(r.ok) $('money').innerHTML = r.mhtml; } })));
+
+  calc();
+  setTimeout(() => blink(document), 500);
+})();
+</script>
+</body>
+</html>
