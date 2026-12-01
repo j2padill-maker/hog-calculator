@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hog Calc">
 <title>14 Hour Rule (Hog) Calculator</title>
 <style>
   :root{
@@ -103,7 +110,9 @@
   @keyframes remind{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid var(--ot);outline-offset:2px;background-color:var(--win)}}
   .blink{animation:remind .7s ease-in-out 3}
   .needfix{animation:remind 1.1s ease-in-out infinite;border-radius:8px}
-  .dtw .ap.apwait{animation:remind 1.2s ease-in-out infinite}
+  @keyframes apPulse{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid var(--ot);outline-offset:2px}}
+  .dtw .ap.apwait{animation:apPulse 1.2s ease-in-out infinite}
+  .dtw .ap.blink{animation:apPulse .7s ease-in-out 3}
   @media (prefers-reduced-motion: reduce){ .dtw .ap.apwait{animation:none;outline:3px solid var(--ot);outline-offset:2px} }
   @media (prefers-reduced-motion: reduce){ .needfix{animation:none;outline:3px solid var(--ot);outline-offset:2px} }
   .fixmsg{color:var(--bad);font-weight:700;margin:0 0 6px}
@@ -147,7 +156,7 @@
 <body>
 <main>
   <h1>14 Hour Rule ("Hog") Calculator</h1>
-  <p class="sub">Based on the 2026–2029 SDG&amp;E–IBEW Local 465 agreement: the 14 Hour Rule (II.45–II.46), call-out pay and travel (II.38–II.41), shift premiums (II.17–II.22), meals (II.70), the Cathodic Protection wage table (Exhibit A) and upgrade (III.86). A proof-of-concept tool, not an official ruling. Confirm with your steward.</p>
+  <p class="sub">Based on the 2026–2029 SDG&amp;E–IBEW Local 465 agreement: the 14 Hour Rule (II.45–II.46), call-out pay and travel (II.38–II.41), shift premiums (II.17–II.22), meals (II.70), the Exhibit A wage tables for Cathodic Protection and Pipeline Operations, the CP assistant upgrade (III.86) and the CNG station premium (IV.24). A proof-of-concept tool, not an official ruling. Confirm with your steward.</p>
 
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tabBtnCalc" aria-controls="tabCalc" aria-selected="true">Calculator</button>
@@ -159,7 +168,9 @@
   <div class="card">
     <h2>1. Your position and regular shift</h2>
     <div class="grid">
-      <div><label for="pos">Your position (Cathodic Protection)</label><select id="pos"><option value="">Choose your position</option></select></div>
+      <div><label for="dept">Department</label><select id="dept"></select></div>
+      <div><label for="pos">Your position</label><select id="pos"><option value="">Choose your position</option></select></div>
+      <div id="cngQWrap" class="hidden"><label for="cngQ">CNG qualified? (IV.24)</label><select id="cngQ"><option value="no">No</option><option value="yes">Yes, CNG qualified</option></select><div class="note">Qualified Reg Techs get +$0.50/hr for construction, overhaul or repair of CNG stations.</div></div>
       <div><label for="rate">Straight-time hourly rate ($)</label><input type="number" id="rate" min="0" step="0.001" placeholder="fills in from your position"><div class="note" id="rateNote">Pick your position, or type the REGULAR rate from your pay stub.</div></div>
     </div>
     <div class="grid" style="margin-top:10px">
@@ -242,6 +253,11 @@
   <div id="money"></div>
 
   <div class="card">
+    <details style="margin:0 0 10px"><summary style="padding:8px 0">Put this calculator on your phone's home screen</summary>
+      <p class="note" style="margin:6px 0"><b>iPhone (Safari):</b> tap the Share button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+      <p class="note" style="margin:6px 0"><b>Android (Chrome):</b> tap the ⋮ menu (top right), tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Add</b>.</p>
+      <p class="note" style="margin:6px 0">It opens like an app, named "Hog Calc". It always loads the newest version when you have signal, and still opens without signal.</p>
+    </details>
     <p class="note" style="margin:0">Want the numbers behind this? See every rate, rule, and definition this calculator uses, with its source and whether it's confirmed, on the <button type="button" class="linkbtn" data-goto="ref">Rates &amp; Definitions</button> tab.</p>
   </div>
   </section>
@@ -309,14 +325,38 @@
    ===================================================================== */
 const WAGE_DATES = ['2025-09-01','2026-09-01','2027-09-01','2028-09-01'];
 const RAISE = 0.05;
+const DEPTS = [
+  {id:'cp',   name:'Cathodic Protection',  wageSrc:'Exhibit A, p.110'},
+  {id:'pipe', name:'Pipeline Operations', full:'Pipeline Operations (Regulator Technicians, Gas Department)', wageSrc:'Exhibit A, Gas Dept., pp.123–124'},
+];
+const RT1 = [56.03,58.83,61.77,64.86], RT2 = [61.00,64.04,67.25,70.61], RT3 = [64.06,67.26,70.63,74.16];
 const POSITIONS = [
-  {id:'asstC',    name:'CP Assistant, C Level',      book:[42.48,44.60,46.83,49.17], upg:false},
-  {id:'asstB',    name:'CP Assistant, B Level',      book:[43.69,45.87,48.16,50.57], upg:false},
-  {id:'asstA',    name:'CP Assistant, A Level',      book:[48.69,51.12,53.68,56.36], upg:false},
-  {id:'elecNon',  name:'Electrician (Non-NACE 1)',   book:[61.58,64.65,67.89,71.28], upg:true},
-  {id:'elecNace', name:'Electrician (NACE 1)',       book:[64.16,67.36,70.73,74.27], upg:true},
-  {id:'leadNon',  name:'Cathodic Lead (Non-NACE 2)', book:[66.63,69.96,73.46,77.13], upg:true},
-  {id:'leadNace', name:'Cathodic Lead (NACE 2)',     book:[67.32,70.68,74.22,77.93], upg:true},
+  // Cathodic Protection Division (upg = III.86 assistant upgrade can apply)
+  {dept:'cp', id:'asstC',    name:'CP Assistant, C Level',      book:[42.48,44.60,46.83,49.17], upg:false},
+  {dept:'cp', id:'asstB',    name:'CP Assistant, B Level',      book:[43.69,45.87,48.16,50.57], upg:false},
+  {dept:'cp', id:'asstA',    name:'CP Assistant, A Level',      book:[48.69,51.12,53.68,56.36], upg:false},
+  {dept:'cp', id:'elecNon',  name:'Electrician (Non-NACE 1)',   book:[61.58,64.65,67.89,71.28], upg:true},
+  {dept:'cp', id:'elecNace', name:'Electrician (NACE 1)',       book:[64.16,67.36,70.73,74.27], upg:true},
+  {dept:'cp', id:'leadNon',  name:'Cathodic Lead (Non-NACE 2)', book:[66.63,69.96,73.46,77.13], upg:true},
+  {dept:'cp', id:'leadNace', name:'Cathodic Lead (NACE 2)',     book:[67.32,70.68,74.22,77.93], upg:true},
+  // Pipeline Operations: Regulator Technicians, Gas Department (cng = IV.24 CNG station premium can apply)
+  {dept:'pipe', id:'rtd1', name:'Reg Tech Dist., 1st yr',   book:RT1, cng:true},
+  {dept:'pipe', id:'rtd2', name:'Reg Tech Dist., 2nd yr',   book:RT2, cng:true},
+  {dept:'pipe', id:'rtd3', name:'Reg Tech Dist., Thereafter', book:RT3, cng:true},
+  {dept:'pipe', id:'rtc1', name:'Reg Tech Dist. Crane Cert, 1st yr',   book:[56.68,59.51,62.49,65.61], cng:true},
+  {dept:'pipe', id:'rtc2', name:'Reg Tech Dist. Crane Cert, 2nd yr',   book:[61.65,64.73,67.97,71.36], cng:true},
+  {dept:'pipe', id:'rtc3', name:'Reg Tech Dist. Crane Cert, Thereafter', book:[64.71,67.94,71.34,74.91], cng:true},
+  {dept:'pipe', id:'rtt1', name:'Reg Tech Trans., 1st yr',   book:RT1, cng:true},
+  {dept:'pipe', id:'rtt2', name:'Reg Tech Trans., 2nd yr',   book:RT2, cng:true},
+  {dept:'pipe', id:'rtt3', name:'Reg Tech Trans., Thereafter', book:RT3, cng:true},
+  {dept:'pipe', id:'radC', name:'Reg Tech Asst C – Dist.',  book:[44.06,46.26,48.58,51.01]},
+  {dept:'pipe', id:'radB', name:'Reg Tech Asst B – Dist.',  book:[45.36,47.62,50.00,52.50]},
+  {dept:'pipe', id:'radA', name:'Reg Tech Asst A – Dist.',  book:[50.50,53.02,55.68,58.46]},
+  {dept:'pipe', id:'ratC', name:'Reg Tech Asst C – Trans.',  book:[44.06,46.26,48.57,51.00]},
+  {dept:'pipe', id:'ratB', name:'Reg Tech Asst B – Trans.',  book:[45.36,47.62,50.00,52.50]},
+  {dept:'pipe', id:'ratA', name:'Reg Tech Asst A – Trans.',  book:[50.50,53.02,55.68,58.46]},
+  {dept:'pipe', id:'vt1',  name:'Valve Technician, 1st yr',      book:[53.79,56.48,59.30,62.27]},
+  {dept:'pipe', id:'vt2',  name:'Valve Technician, Thereafter',  book:[56.24,59.05,62.00,65.10]},
 ];
 const payRate = (x, i) => Math.round(x.book[0] * Math.pow(1 + RAISE, i) * 1000) / 1000;
 const wageIdx = d => { let i = 0; WAGE_DATES.forEach((w,k) => { if(d >= new Date(w+'T00:00')) i = k; }); return i; };
@@ -386,10 +426,10 @@ const RULES = [
    note:'Daily allowance, not part of the hog. Not in the calculator yet.'},
 
   // ---- Wage rates, Cathodic Protection (Exhibit A) ----
-  ...POSITIONS.map(x => ({id:'wage_'+x.id, group:'Wage rates (Exhibit A, CP Division)', name:x.name, value:payRate(x,1), show:'$'+payRate(x,1).toFixed(3)+'/hr',
-   unit:'from 9/1/26 (book: $'+x.book[1].toFixed(2)+')', src:'Exhibit A, p.110', status:'confirmed',
+  ...POSITIONS.map(x => ({id:'wage_'+x.id, group:'Wage rates: '+(DEPTS.find(d=>d.id===x.dept).full || DEPTS.find(d=>d.id===x.dept).name), name:x.name, value:payRate(x,1), show:'$'+payRate(x,1).toFixed(3)+'/hr',
+   unit:'from 9/1/26 (book: $'+x.book[1].toFixed(2)+')', src:DEPTS.find(d=>d.id===x.dept).wageSrc, status:'confirmed',
    note:'9/1/25 $'+x.book[0].toFixed(2)+' · 9/1/27 $'+x.book[2].toFixed(2)+' · 9/1/28 $'+x.book[3].toFixed(2)+'. The calculator picks the rate by the date of your shift.'})),
-  {id:'wageDec',  group:'Wage rates (Exhibit A, CP Division)', name:'Third decimal on pay stubs', value:null, show:'Book + 3rd decimal', unit:'e.g. $67.36 in the book, $67.368 on the stub', src:'Member pay stub, 11/2026', status:'assumed',
+  {id:'wageDec',  group:'Wage rates: Cathodic Protection', name:'Third decimal on pay stubs', value:null, show:'Book + 3rd decimal', unit:'e.g. $67.36 in the book, $67.368 on the stub', src:'Member pay stub, 11/2026', status:'assumed',
    note:'Every book rate is the 9/1/25 rate plus 5% a year, cut to two decimals. The calculator uses the unrounded rate, which matches the Electrician (NACE 1) stub. Use your stub if it differs.'},
 
   // ---- Overtime rates ----
@@ -444,6 +484,22 @@ const RULES = [
    note:'If you broke for a meal in the middle of a stretch, the premium stays the one from the start.'},
   {id:'premThrough',group:'Shift premiums', name:'Working straight through into your shift', value:null, show:'Call-out\'s premium', unit:'carries into the shift', src:'II.18 (our reading)', status:'assumed',
    note:'If overtime runs right into your regular shift, the calculator treats the shift as a continuation of that work period.'},
+
+  // ---- Pipeline Operations (Regulator Technicians, Gas Department) ----
+  {id:'cng',      group:'Pipeline Operations (Regulator Technicians)', name:'CNG station premium', value:0.50, show:'+$0.50/hr', unit:'construction, annual overhaul and repair of CNG stations', src:'IV.24', status:'confirmed',
+   note:'Qualified Reg Techs only: pick "Yes, CNG qualified" under your position. Paid for actual time on that work, multiplied by the overtime rate, so check the box only on the overtime blocks where you did it. Not paid for inspection or troubleshooting of CNG stations.'},
+  {id:'crane',    group:'Pipeline Operations (Regulator Technicians)', name:'Crane certified (NCCCO), Distribution', value:0.65, show:'+$0.65/hr', unit:'built into the Crane Certified rates', src:'Crane Certification LOU (Feb 17, 2026)', status:'confirmed',
+   note:'Effective 1/17/2026, then the regular raises from 9/1/2026. Pick a "Reg Tech Dist. Crane Cert" position to use it. Crane-certified Reg Techs get first consideration for overtime that needs a crane.'},
+  {id:'regAsstUp',group:'Pipeline Operations (Regulator Technicians)', name:'Assistant A filling in for an absent Reg Tech', value:null, show:'1st-year Reg Tech pay', unit:'senior qualified Assistant A', src:'Regulator Technician Assistant LOU (2001), item 8', status:'confirmed',
+   note:'Pick "Reg Tech Dist., 1st yr" or "Reg Tech Trans., 1st yr" for those hours.'},
+  {id:'regCall',  group:'Pipeline Operations (Regulator Technicians)', name:'Call-out order', value:null, show:'Closest to the trouble', unit:'from home; Reg Techs first, then Assistant A', src:'Callout Policy for Gas Regulatormen LOU (1997); 2001 LOU item 9', status:'confirmed',
+   note:'Reg Techs inside the service territory may take the Company vehicle home and drive straight to the call. Travel time is paid the same way as other call-outs (II.41).'},
+  {id:'regXtrain',group:'Pipeline Operations (Regulator Technicians)', name:'Distribution and Transmission cross-training', value:null, show:'Either one', unit:'qualified employees used as needed', src:'Regulator Technician Classifications LOU (2025)', status:'confirmed',
+   note:'Same Exhibit A rates for Distribution and Transmission. The book lists Assistant C at $48.58 (Distribution) and $48.57 (Transmission) for 9/1/27, a rounding difference.'},
+  {id:'valve',    group:'Pipeline Operations (Regulator Technicians)', name:'Valve Technician', value:null, show:'Destination job', unit:'not in progression to Reg Tech or Meter Set Tech', src:'Valve Technician – Ruffin Court LOU (Mar 28, 2025)', status:'confirmed',
+   note:'Bidding preference: Distribution Reg Techs, then Reg Tech Assistant A, then other Pipeline Operations employees. An Assistant A who takes the job may return within 30 days. Not eligible for the CNG station premium.'},
+  {id:'regSteps', group:'Pipeline Operations (Regulator Technicians)', name:'Assistant progression C → B → A', value:null, show:'About 24 months', unit:'tests and field evaluations each step', src:'2001 and 2012 Regulator Technician Assistant LOUs', status:'confirmed',
+   note:'If not tested or evaluated within 12 months, the Assistant moves up to the next pay level anyway.'},
 
   // ---- Upgrades, Sections III.86-III.88 ----
   {id:'upg',      group:'Upgrades', name:'In charge of a CP Assistant', value:0.75, show:'+$0.75/hr', unit:'on top of your rate, hours worked only', src:'III.86', status:'confirmed',
@@ -533,6 +589,7 @@ const MEAL_AFTER  = RULE('mealAfter').value;
 const MEAL_NEXT   = RULE('mealNext').value;
 const MEAL_THEN   = RULE('mealThen').value;
 const UPG         = RULE('upg').value;
+const CNG         = RULE('cng').value;
 </script>
 <script>
 (function(){
@@ -706,6 +763,7 @@ const UPG         = RULE('upg').value;
     div.innerHTML =
       '<h3>Overtime block</h3><button type="button" class="rm">Remove</button>' +
       '<label class="chk baWrap" style="margin:0 0 8px"><input type="checkbox" class="ba"> <span>I was in charge of a CP Assistant <span class="note">(+$0.75/hr worked, III.86)</span></span></label>' +
+      '<label class="chk cngWrap hidden" style="margin:0 0 8px"><input type="checkbox" class="bcng"> <span>CNG station construction, overhaul or repair <span class="note">(+$0.50/hr worked × overtime rate, IV.24; not for inspection or troubleshooting)</span></span></label>' +
       '<div class="grid">' +
       '<div><label>Type of overtime</label><select class="bt"><option value="pre">Pre-arranged overtime</option><option value="call">Call-out overtime</option><option value="hold">Working late (after your regular shift)</option></select></div>' +
       '<div><label>Rate paid</label><select class="bm"><option value="auto">Automatic</option>' + OT_RATES.map(o=>'<option value="'+o.m+'">'+o.label+'</option>').join('') + '</select></div>' +
@@ -726,6 +784,7 @@ const UPG         = RULE('upg').value;
     // a new block starts with the same assistant answer as the block above it
     const prevBlk = blocksEl.lastElementChild;
     if(prevBlk) div.querySelector('.ba').checked = prevBlk.querySelector('.ba').checked;
+    if(prevBlk) div.querySelector('.bcng').checked = prevBlk.querySelector('.bcng').checked;
     div.querySelector('.ba').addEventListener('change', e => { if(e.target.checked && !upgTouched){ $('upg').checked = true; } });
     const showType = () => {
       const t = bt.value;
@@ -783,8 +842,8 @@ const UPG         = RULE('upg').value;
       if(e <= s) { errs.push('Block '+(i+1)+': end must be after start.'); bad.push(dt(b.querySelector('.be'))); return; }
       const mv = b.querySelector('.bml').value.trim();
       const mealOv = mv === '' ? null : Math.max(0, Math.floor(parseFloat(mv) || 0));
-      const asst = b.querySelector('.ba').checked;
-      blocks.push({div:b, i:i+1, s, e, m, mAuto, type, home: type === 'call', notice, dOv, mealOv, asst});
+      const asst = b.querySelector('.ba').checked, cng = b.querySelector('.bcng').checked;
+      blocks.push({div:b, i:i+1, s, e, m, mAuto, type, home: type === 'call', notice, dOv, mealOv, asst, cng});
     });
 
     // ---------- Classify each block by the type the member picked (II.36, II.38, II.39, II.41) ----------
@@ -1006,17 +1065,21 @@ const UPG         = RULE('upg').value;
     const mealAmtIn = parseFloat($('mealAmt').value);
     const mealAmt = mealAmtIn >= 0 ? mealAmtIn : MEAL_AMT;
     const posId = $('pos').value;
-    const upgAllowed = !posId || (POSITIONS.find(x=>x.id===posId)||{}).upg;
+    const deptId = $('dept').value, posX = POSITIONS.find(x=>x.id===posId);
+    const upgAllowed = deptId === 'cp' && (!posX || posX.upg);
+    const cngAllowed = deptId === 'pipe' && !!posX && !!posX.cng && $('cngQ').value === 'yes';
     const upgMult = $('upgOT').value === 'mult';
     const upgH = 0;   // the assistant upgrade is set per overtime block only; regular shifts don't get it here
-    let premOT = 0, upgOT = 0, mealOT = 0, mealCount = 0;
+    let premOT = 0, upgOT = 0, cngOT = 0, mealOT = 0, mealCount = 0;
     srt.forEach(r=>{
       r.meals = r.b.mealOv !== null ? r.b.mealOv : r.mealsAuto;
       r.mealPay = r.meals * mealAmt;
       r.upgPay = (upgAllowed && r.b.asst ? UPG : 0) * r.worked * (upgMult ? r.b.m : 1);   // per block; worked hours only, not travel or the minimum
+      r.cngPay = (cngAllowed && r.b.cng ? CNG : 0) * r.worked * r.b.m;                     // IV.24: actual time on the work, subject to overtime factors
+      cngOT += r.cngPay;
       premOT += r.premPay; upgOT += r.upgPay; mealOT += r.mealPay; mealCount += r.meals;
     });
-    const extrasOT = premOT + upgOT;
+    const extrasOT = premOT + upgOT + cngOT;
     const prevPrem = hasPrev ? premAt(P) : 0;
     const prevExtras = (prevPrem + upgH) * prevPaid;
     const contRow = srt.find(r => r.b.s < S && r.b.e >= S);
@@ -1211,16 +1274,17 @@ const UPG         = RULE('upg').value;
 
       let e = '<div class="card"><h2>Overtime pay estimate</h2>';
       if(!hasRate) e += '<p class="alert">Pick your position or enter your straight-time hourly rate above to see dollar amounts. Until then, base pay shows as straight-time hours.</p>';
-      e += '<div class="extras"><span>Shift premiums: <b data-t="prem">'+money(premOT)+'</b>'+(premOT > 0 ? ' <span class="note">('+[...new Set(srt.filter(r=>r.premPay>0).map(r=>premName(r.prem).toLowerCase()))].join(' + ')+')</span>' : '')+'</span><span>Upgrade: <b data-t="upg">'+money(upgOT)+'</b></span><span>Meals: <b data-t="meals">'+mealCount+' × '+money(mealAmt)+' = '+money(mealOT)+'</b></span><span>Travel: <b data-t="travel">'+num(rows.reduce((a,r)=>a+r.b.dPaid,0))+' hr</b></span></div>';
+      e += '<div class="extras"><span>Shift premiums: <b data-t="prem">'+money(premOT)+'</b>'+(premOT > 0 ? ' <span class="note">('+[...new Set(srt.filter(r=>r.premPay>0).map(r=>premName(r.prem).toLowerCase()))].join(' + ')+')</span>' : '')+'</span>'+(deptId === 'pipe' ? '<span>CNG station premium: <b data-t="cng">'+money(cngOT)+'</b></span>' : '<span>Upgrade: <b data-t="upg">'+money(upgOT)+'</b></span>')+'<span>Meals: <b data-t="meals">'+mealCount+' × '+money(mealAmt)+' = '+money(mealOT)+'</b></span><span>Travel: <b data-t="travel">'+num(rows.reduce((a,r)=>a+r.b.dPaid,0))+' hr</b></span></div>';
       e += '<div class="tw"><table>';
       srt.forEach(r=>{
         e += '<tr><td>OT block '+r.b.i+': '+num(r.payHrs)+' hr × '+rateTxt(r.b.m)+(r.b.part ? ' <span class="note">('+r.b.part+')</span>' : '')+(r.minTop > 0 ?' <span class="note">(includes '+num(r.minTop)+' hr to reach the call-out minimum)</span>':'')+'</td><td class="n">'+amt(r.payHrs*r.b.m)+'</td></tr>';
         if(r.b.dPaid > 0) e += '<tr><td class="ind">Travel time: '+num(r.b.dPaid)+' hr × '+rateTxt(r.b.m)+'</td><td class="n">'+amt(r.b.dPaid*r.b.m)+'</td></tr>';
         if(r.premPay > 0) e += '<tr><td class="ind"><b>'+premName(r.prem)+'</b> <span class="note">(work period started '+fmt(r.perStart)+', '+premWhen(r.prem)+'; II.17)</span><br>'+money(r.prem)+'/hr × '+r.b.m+' on '+num(r.worked + r.b.dPaid)+' hr worked'+(r.b.dPaid>0?' + travel':'')+'</td><td class="n">'+money(r.premPay)+'</td></tr>';
+        if(r.cngPay > 0) e += '<tr><td class="ind">CNG station premium (IV.24): '+money(CNG)+'/hr × '+r.b.m+' on '+num(r.worked)+' hr worked</td><td class="n">'+money(r.cngPay)+'</td></tr>';
         if(r.upgPay > 0) e += '<tr><td class="ind">Upgrade: '+money(UPG)+'/hr'+(upgMult?' × '+r.b.m:'')+' on '+num(r.worked)+' hr worked</td><td class="n">'+money(r.upgPay)+'</td></tr>';
         if(r.meals > 0) e += '<tr><td class="ind">Meals: '+r.meals+' × '+money(mealAmt)+'</td><td class="n">'+money(r.mealPay)+'</td></tr>';
       });
-      e += '<tr><th>Total overtime pay<div class="note" style="font-weight:400">includes '+money(premOT)+' shift premium, '+money(upgOT)+' assistant upgrade and '+money(mealOT)+' for '+mealCount+' meal'+(mealCount===1?'':'s')+'</div></th><th class="n">'+tot(otTotalSt, extrasOT + mealOT)+'</th></tr>';
+      e += '<tr><th>Total overtime pay<div class="note" style="font-weight:400">includes '+money(premOT)+' shift premium, '+(deptId === 'pipe' ? money(cngOT)+' CNG station premium' : money(upgOT)+' assistant upgrade')+' and '+money(mealOT)+' for '+mealCount+' meal'+(mealCount===1?'':'s')+'</div></th><th class="n">'+tot(otTotalSt, extrasOT + mealOT)+'</th></tr>';
       let bottomH = otTotalSt, bottomD = extrasOT + mealOT;
       if(eligible){
         const lost = Math.max(0, shiftPaid - RELIEF);
@@ -1262,14 +1326,15 @@ const UPG         = RULE('upg').value;
       e += '<tr><td>Regular shift worked ('+num(prevPaid)+' hr)</td>'+cols.map(c=>cell(tot(prevPaid, prevExtras),c.on)).join('')+'</tr>';
       e += '<tr><td>Overtime + travel</td>'+cols.map(c=>cell(amt(otTotalSt),c.on)).join('')+'</tr>';
       e += '<tr><td>Overtime shift premiums</td>'+cols.map(c=>cell(money(premOT),c.on)).join('')+'</tr>';
-      e += '<tr><td>Overtime assistant upgrade</td>'+cols.map(c=>cell(money(upgOT),c.on)).join('')+'</tr>';
+      e += deptId === 'pipe' ? '<tr><td>Overtime CNG station premium</td>'+cols.map(c=>cell(money(cngOT),c.on)).join('')+'</tr>'
+                             : '<tr><td>Overtime assistant upgrade</td>'+cols.map(c=>cell(money(upgOT),c.on)).join('')+'</tr>';
       e += '<tr><td>Meals ('+mealCount+' × '+money(mealAmt)+')</td>'+cols.map(c=>cell(money(mealOT),c.on)).join('')+'</tr>';
       e += '<tr><td>Following shift</td>'+cols.map(c=>cell(tot(c.f, c.x),c.on)).join('')+'</tr>';
       // Hours and dollars on separate lines: without a rate, the total is in straight-time hours and the premiums are dollars
       const dim = c => c.on ? '' : ' style="opacity:.5"';
       const xTot = c => prevExtras + extrasOT + mealOT + c.x;
       e += '<tr><th>Total (gross)'+(hasRate?'':'<div class="note" style="font-weight:400">straight-time hours</div>')+'</th>'+cols.map(c=>'<th class="n"'+dim(c)+'>'+(hasRate ? money((prevPaid+otTotalSt+c.f)*rate + xTot(c)) : num(prevPaid+otTotalSt+c.f)+' hr')+'</th>').join('')+'</tr>';
-      e += '<tr><th>Total premiums<div class="note" style="font-weight:400">shift premiums, assistant upgrade and meals'+(hasRate?' (included in the total above)':'')+'</div></th>'+cols.map(c=>'<th class="n"'+dim(c)+'>'+money(xTot(c))+'</th>').join('')+'</tr>';
+      e += '<tr><th>Total premiums<div class="note" style="font-weight:400">shift premiums, '+(deptId === 'pipe' ? 'CNG station premium' : 'assistant upgrade')+' and meals'+(hasRate?' (included in the total above)':'')+'</div></th>'+cols.map(c=>'<th class="n"'+dim(c)+'>'+money(xTot(c))+'</th>').join('')+'</tr>';
       if(ded > 0 && hasRate) e += '<tr><th>After '+num(ded)+'% taxes &amp; benefits</th>'+cols.map(c=>'<th class="n"'+(c.on?'':' style="opacity:.5"')+'>'+money(net((prevPaid+otTotalSt+c.f)*rate + prevExtras+extrasOT+c.x) + mealOT)+'</th>').join('')+'</tr>';
       e += '</table></div>';
       e += (ded > 0 && hasRate)
@@ -1306,7 +1371,14 @@ const UPG         = RULE('upg').value;
   $('driveCounts').checked = !!RULE('driveCounts').value;
   $('early').value = String(EARLY_DEFAULT);
   $('mealAmt').value = MEAL_AMT.toFixed(2);
-  $('pos').innerHTML += POSITIONS.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');
+  $('dept').innerHTML = DEPTS.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
+  try{ const sd = localStorage.getItem('hogDept'); if(DEPTS.some(d => d.id === sd)) $('dept').value = sd; }catch(e){}
+  function fillPos(){
+    const keep = $('pos').value, list = POSITIONS.filter(x => x.dept === $('dept').value);
+    $('pos').innerHTML = '<option value="">Choose your position</option>' + list.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');
+    if(list.some(x => x.id === keep)) $('pos').value = keep;
+  }
+  fillPos();
   let lastAutoRate = null;
   function posChanged(){
     const x = POSITIONS.find(p=>p.id===$('pos').value);
@@ -1324,7 +1396,12 @@ const UPG         = RULE('upg').value;
   let upgTouched = false, nagOff = false, nagNo = false;
   try{ nagOff = localStorage.getItem('hogAsstNagOff') === '1'; }catch(e){}
   function syncAsst(){
-    const x = POSITIONS.find(p=>p.id===$('pos').value), ok = !x || x.upg;
+    const x = POSITIONS.find(p=>p.id===$('pos').value), dep = $('dept').value, isCP = dep === 'cp', ok = isCP && (!x || x.upg);
+    const cngPos = dep === 'pipe' && !!x && !!x.cng, cngOk = cngPos && $('cngQ').value === 'yes';
+    $('cngQWrap').classList.toggle('hidden', !cngPos);
+    blocksEl.querySelectorAll('.cngWrap').forEach(w => { w.classList.toggle('hidden', !cngOk); const cb = w.querySelector('.bcng');
+      if(!cngOk) cb.checked = false; });
+    blocksEl.querySelectorAll('.baWrap').forEach(w => w.classList.toggle('hidden', !isCP));
     const bas = [...blocksEl.querySelectorAll('.ba')];
     bas.forEach(cb => { cb.disabled = !ok; if(!ok) cb.checked = false; cb.closest('.baWrap').style.opacity = ok ? '' : '.5'; });
     const on = bas.map((cb,k) => cb.checked ? k+1 : 0).filter(Boolean);
@@ -1345,6 +1422,13 @@ const UPG         = RULE('upg').value;
   $('nagOff').onclick = () => { nagOff = true; try{ localStorage.setItem('hogAsstNagOff','1'); }catch(e){} syncAsst(); };
   $('upg').addEventListener('change', () => { upgTouched = true; });
   $('pos').addEventListener('change', posChanged);
+  try{ if(localStorage.getItem('hogCngQ') === 'yes') $('cngQ').value = 'yes'; }catch(e){}
+  $('cngQ').addEventListener('change', () => { try{ localStorage.setItem('hogCngQ', $('cngQ').value); }catch(e){} syncAsst(); calc(); });
+  $('dept').addEventListener('change', () => {
+    try{ localStorage.setItem('hogDept', $('dept').value); }catch(e){}
+    fillPos(); if($('rate').value === lastAutoRate){ $('rate').value = ''; lastAutoRate = null; }
+    posChanged(); calc();
+  });
   $('rate').addEventListener('input', ()=>{ lastAutoRate = null; });
   $('upg').addEventListener('change', posChanged);
   posChanged();
@@ -1460,6 +1544,8 @@ const UPG         = RULE('upg').value;
 
   calc();
   setTimeout(() => blink(document), 500);
+  // Offline helper for the home-screen app (network first, so members always get the newest version)
+  try{ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 })();
 </script>
 </body>
